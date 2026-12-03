@@ -2,15 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   Apple,
   ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   Banknote,
+  BookOpen,
   Box,
+  Calculator,
+  ClipboardList,
   Check,
   ChevronRight,
   CircleHelp,
   Coins,
   Leaf,
   Minus,
+  Trophy,
   PackagePlus,
   Plus,
   RotateCcw,
@@ -33,6 +39,47 @@ import { PRODUCTS, formatRupiah } from './data/products.js'
 
 const INITIAL_INVENTORY = Object.fromEntries(PRODUCTS.map((product) => [product.id, product.stock]))
 const CASH_DENOMINATIONS = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]
+
+const GAME_SLIDES = [
+  { id: 'mission', label: 'Misi pelanggan', short: 'Misi', icon: ClipboardList },
+  { id: 'market', label: 'Jelajahi toko', short: 'Toko 3D', icon: Store },
+  { id: 'checkout', label: 'Kasir & pembayaran', short: 'Kasir', icon: ScanLine },
+  { id: 'learn', label: 'Belajar Arab + matematika', short: 'Belajar', icon: BookOpen },
+  { id: 'results', label: 'Hasil belajar', short: 'Hasil', icon: Trophy },
+]
+
+const LESSON_ROUNDS = [
+  {
+    customer: 'Sarah', emoji: '👧🏻',
+    arabic: 'مَرْحَبًا، أَنَا سَارَةُ. أُرِيدُ تُفَّاحَةً وَمَوْزًا. أَضَعُهُمَا فِي السَّلَّةِ.',
+    translation: 'Halo, saya Sarah. Saya ingin membeli apel dan pisang. Saya memasukkan keduanya ke dalam keranjang.',
+    items: [{ id: 'apple', qty: 1 }, { id: 'banana', qty: 1 }],
+  },
+  {
+    customer: 'Ahmad', emoji: '👦🏻',
+    arabic: 'أَنَا أَحْمَدُ. أَشْتَرِي بُرْتُقَالَتَيْنِ وَعِنَبًا. أُحِبُّ الْفَوَاكِهَ الطَّازَجَةَ.',
+    translation: 'Saya Ahmad. Saya membeli dua jeruk dan anggur. Saya suka buah-buahan segar.',
+    items: [{ id: 'orange', qty: 2 }, { id: 'grape', qty: 1 }],
+  },
+  {
+    customer: 'Nadia', emoji: '👩🏻',
+    arabic: 'نَادِيَا تُرِيدُ بِطِّيخًا وَأَنَانَاسًا. تَضَعُ الْفَوَاكِهَ فِي عَرَبَةِ التَّسَوُّقِ.',
+    translation: 'Nadia ingin membeli semangka dan nanas. Ia meletakkan buah-buahan di dalam troli belanja.',
+    items: [{ id: 'watermelon', qty: 1 }, { id: 'pineapple', qty: 1 }],
+  },
+  {
+    customer: 'Bima', emoji: '🧑🏻',
+    arabic: 'يُرِيدُ بِيمَا مَانْجُو وَلَيْمُونَتَيْنِ. يَسْأَلُ عَنِ السِّعْرِ قَبْلَ الدَّفْعِ.',
+    translation: 'Bima ingin membeli mangga dan dua lemon. Ia bertanya tentang harga sebelum membayar.',
+    items: [{ id: 'mango', qty: 1 }, { id: 'lemon', qty: 2 }],
+  },
+  {
+    customer: 'Alya', emoji: '👧🏽',
+    arabic: 'أَلْيَا تَشْتَرِي فَرَاوِلَتَيْنِ وَكُمَّثْرَى. ثُمَّ تَدْفَعُ الْحِسَابَ وَتَأْخُذُ الْبَاقِيَ.',
+    translation: 'Alya membeli dua stroberi dan satu pir. Kemudian ia membayar belanjaan dan menerima kembalian.',
+    items: [{ id: 'strawberry', qty: 2 }, { id: 'pear', qty: 1 }],
+  },
+]
 
 function makeCustomer(inventory, missionLevel = 1, profileOverride = null) {
   const available = PRODUCTS.filter((product) => (inventory[product.id] ?? 0) > 0)
@@ -234,6 +281,12 @@ export default function App() {
   const [day, setDay] = useState(1)
   const [dialogueStep, setDialogueStep] = useState('greeting')
   const [storeLayout, setStoreLayout] = useState('layout1')
+  const [activeSlide, setActiveSlide] = useState('mission')
+  const [learningRound, setLearningRound] = useState(1)
+  const [learningScanned, setLearningScanned] = useState([])
+  const [learningAnswer, setLearningAnswer] = useState(null)
+  const [learningFeedback, setLearningFeedback] = useState('idle')
+  const [learningScore, setLearningScore] = useState(0)
 
   const products = useMemo(
     () => PRODUCTS.map((product) => ({ ...product, stock: inventory[product.id] ?? 0 })),
@@ -293,6 +346,13 @@ export default function App() {
   const nextLevelXp = level * 100
   const progress = Math.min(100, (xp / nextLevelXp) * 100)
   const dialogue = useMemo(() => buildCustomerDialogue(customer, customerTotal, dialogueStep, orderReady, cashTendered, cashierOpen), [customer, customerTotal, dialogueStep, orderReady, cashTendered, cashierOpen])
+  const currentLesson = LESSON_ROUNDS[learningRound - 1]
+  const lessonTasks = useMemo(() => currentLesson.items.flatMap((line) => Array.from({ length: line.qty }, (_, index) => ({ key: `${line.id}-${index + 1}`, id: line.id, unit: index + 1, totalUnits: line.qty }))), [currentLesson])
+  const lessonTotal = useMemo(() => currentLesson.items.reduce((sum, line) => sum + (PRODUCTS.find((product) => product.id === line.id)?.price ?? 0) * line.qty, 0), [currentLesson])
+  const lessonAllScanned = lessonTasks.length > 0 && lessonTasks.every((task) => learningScanned.includes(task.key))
+  const lessonBillChoices = useMemo(() => [...new Set([lessonTotal, lessonTotal + 1000, lessonTotal + 2000, Math.max(500, lessonTotal - 1000)])].sort((a, b) => a - b), [lessonTotal])
+  const lessonTargetIds = useMemo(() => currentLesson.items.map((line) => line.id), [currentLesson])
+  const activeSlideIndex = Math.max(0, GAME_SLIDES.findIndex((slide) => slide.id === activeSlide))
 
   const notify = (message, kind = 'success') => {
     setToast(message)
@@ -489,6 +549,7 @@ export default function App() {
     setScannedItems([])
     setCashTendered(0)
     setDialogueStep('greeting')
+    setActiveSlide('results')
   }
 
   const scanItem = (task) => {
@@ -516,6 +577,62 @@ export default function App() {
   const resetTender = () => {
     setCashTendered(0)
     notify('Uang pembayaran diatur ulang.')
+  }
+
+  const scanLessonProduct = (productId) => {
+    const nextTask = lessonTasks.find((task) => task.id === productId && !learningScanned.includes(task.key))
+    if (!nextTask) {
+      notify(lessonTargetIds.includes(productId) ? 'Jumlah buah ini sudah sesuai teks.' : 'Buah ini tidak disebutkan dalam cerita. Coba baca kembali!', 'error')
+      return
+    }
+    setLearningScanned((current) => [...current, nextTask.key])
+    const product = PRODUCTS.find((item) => item.id === productId)
+    notify(`Berhasil scan ${product?.arabic ?? ''} · ${product?.name ?? ''}`)
+    if (voiceEnabled && product) speakArabicSequence([`هٰذَا ${product.arabic}`])
+  }
+
+  const submitLessonAnswer = (amount) => {
+    setLearningAnswer(amount)
+    if (amount === lessonTotal) {
+      if (learningFeedback !== 'correct') setLearningScore((score) => score + 20)
+      setLearningFeedback('correct')
+      if (voiceEnabled) speakArabicSequence(['أَحْسَنْتَ! الْحِسَابُ صَحِيحٌ.', 'مُمْتَازٌ!'])
+    } else {
+      setLearningFeedback('wrong')
+      if (voiceEnabled) speakArabicSequence(['حَاوِلْ مَرَّةً أُخْرَى.'])
+    }
+  }
+
+  const continueLesson = () => {
+    if (learningFeedback !== 'correct') return
+    if (learningRound >= LESSON_ROUNDS.length) {
+      setActiveSlide('results')
+      notify('Semua ronde selesai. Lihat hasil belajar dan kosakata Arabmu!')
+      return
+    }
+    setLearningRound((round) => round + 1)
+    setLearningScanned([])
+    setLearningAnswer(null)
+    setLearningFeedback('idle')
+  }
+
+  const restartLearning = () => {
+    setLearningRound(1)
+    setLearningScanned([])
+    setLearningAnswer(null)
+    setLearningFeedback('idle')
+    setLearningScore(0)
+    setActiveSlide('learn')
+  }
+
+  const goToSlide = (slideId) => {
+    setActiveSlide(slideId)
+    if (slideId === 'checkout' && customer && orderReady && dialogueStep === 'payment') setCashierOpen(true)
+  }
+
+  const moveSlide = (direction) => {
+    const nextIndex = Math.min(GAME_SLIDES.length - 1, Math.max(0, activeSlideIndex + direction))
+    goToSlide(GAME_SLIDES[nextIndex].id)
   }
 
   const toggleVoice = () => {
@@ -578,18 +695,19 @@ export default function App() {
       setCashierOpen(true)
       setScannedItems([])
       setCashTendered(0)
+      setActiveSlide('checkout')
       notify('Mini game kasir dimulai. Scan setiap buah, lalu pilih uang yang diserahkan pelanggan.')
     }
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell slide-${activeSlide}`}>
       <header className="topbar">
         <div className="brand-lockup">
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V13</small>
+            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V14</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -606,6 +724,25 @@ export default function App() {
           <button className="icon-button" aria-label="Panduan" onClick={() => setShowGuide((value) => !value)}><CircleHelp size={19} /></button>
         </div>
       </header>
+
+      <nav className="game-slide-nav" aria-label="Tahapan permainan">
+        <div className="game-slide-nav-inner">
+          <div className="slide-nav-brand"><span className="slide-nav-mark"><ShoppingCart size={17} /></span><div><b>Petualangan Belanja</b><small>ARABIC MARKET QUEST</small></div></div>
+          <ol className="game-slide-steps">
+            {GAME_SLIDES.map((slide, index) => {
+              const Icon = slide.icon
+              const isActive = activeSlide === slide.id
+              const isDone = (slide.id === 'mission' && dialogueStep !== 'greeting') || (slide.id === 'market' && orderReady) || (slide.id === 'checkout' && served > 0) || (slide.id === 'learn' && learningRound === LESSON_ROUNDS.length && learningFeedback === 'correct')
+              return <li key={slide.id}>
+                <button className={`game-slide-step ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}`} onClick={() => goToSlide(slide.id)} aria-current={isActive ? 'step' : undefined}>
+                  <span className="step-icon">{isDone && !isActive ? <Check size={14} /> : <Icon size={15} />}</span>
+                  <span className="step-label"><b>{slide.short}</b><small>{String(index + 1).padStart(2, '0')}</small></span>
+                </button>
+              </li>
+            })}
+          </ol>
+        </div>
+      </nav>
 
       <main className="main-content">
         <section className="welcome-row">
@@ -627,6 +764,19 @@ export default function App() {
           <StatCard icon={Users} label="Pelanggan dilayani" value={served.toString()} detail="Hari ini" tone="blue" />
           <StatCard icon={ArrowUpRight} label="Estimasi laba" value={formatRupiah(profit)} detail="Margin penjualan hari ini" tone="purple" />
         </section>
+
+        {activeSlide === 'mission' && (
+          <section className="mission-intro-strip page-enter">
+            <div className="mission-photo-card">
+              <img src="/shopper-reference.webp" alt="Ilustrasi pelanggan berbelanja dengan troli" />
+              <div className="mission-photo-overlay"><span>YOUR SHOPPING DAY</span><b>Siapkan troli dan mulai misi!</b><small>Ikuti daftar belanja pelanggan sampai selesai.</small></div>
+            </div>
+            <div className="mission-list-card">
+              <img src="/family-shopping-list.webp" alt="Ilustrasi keluarga dan daftar belanja" />
+              <div className="mission-list-copy"><span className="section-kicker">BACA · PILIH · HITUNG</span><b>Belanja sambil belajar bahasa Arab</b><small>Baca permintaan pembeli, centang buah yang benar, lalu hitung total belanja di kasir.</small><button onClick={() => goToSlide('learn')}>Coba ronde belajar <ArrowRight size={13} /></button></div>
+            </div>
+          </section>
+        )}
 
         <div className="workspace">
           <section className="scene-panel panel-surface">
@@ -935,9 +1085,74 @@ export default function App() {
           </aside>
         </div>
 
+        {activeSlide === 'learn' && (
+          <section className="lesson-slide panel-surface page-enter" aria-label="Permainan belajar bahasa Arab dan matematika">
+            <div className="lesson-header">
+              <div><div className="section-kicker"><BookOpen size={13} /> READING + ARABIC VOCABULARY + MATH</div><h2>Belajar dari cerita belanja</h2><p>Baca cerita pelanggan, scan buah yang disebutkan, lalu pilih jumlah tagihan yang benar.</p></div>
+              <div className="round-counter"><span>ROUND</span><b>{learningRound} <small>/ {LESSON_ROUNDS.length}</small></b></div>
+            </div>
+            <div className="lesson-round-track">{LESSON_ROUNDS.map((round, index) => <div key={round.customer} className={`lesson-round-dot ${index + 1 < learningRound ? 'done' : ''} ${index + 1 === learningRound ? 'current' : ''}`}><span>{index + 1 < learningRound ? <Check size={12} /> : index + 1}</span><small>Round {index + 1}</small></div>)}</div>
+            <div className="lesson-content-grid">
+              <article className="reading-story-card">
+                <div className="story-card-top"><span className="story-avatar">{currentLesson.emoji}</span><div><b>{currentLesson.customer}</b><small>Customer story · اقرأ النص</small></div><span className="story-book-icon"><BookOpen size={17} /></span></div>
+                <div className="story-paper">
+                  <span className="story-paper-label">قِصَّةُ التَّسَوُّقِ · CERITA BELANJA</span>
+                  <p className="story-arabic" dir="rtl" lang="ar">{currentLesson.arabic}</p>
+                  <div className="story-divider" />
+                  <p className="story-translation">{currentLesson.translation}</p>
+                </div>
+                <button className="story-listen-button" onClick={() => { const played = speakArabicSequence([currentLesson.arabic]); if (!played) notify('Suara Arab tidak tersedia di browser ini.', 'error') }}><Volume2 size={15} /> Dengarkan cerita bahasa Arab</button>
+                <div className="story-hint"><Sparkles size={14} /> Perhatikan nama buah dan jumlahnya. Kamu akan menghitung total harganya.</div>
+              </article>
+              <article className="lesson-scan-card">
+                <div className="lesson-scan-heading"><div><span className="section-kicker">STEP 1 · TAP TO SCAN</span><h3>Scan buah dari cerita!</h3></div><b className="scan-count-pill">{learningScanned.length}/{lessonTasks.length}</b></div>
+                <p className="lesson-instruction">Pilih ikon buah yang disebutkan pelanggan. Setiap buah yang benar akan masuk ke troli.</p>
+                <div className="lesson-fruit-grid">
+                  {PRODUCTS.map((product) => {
+                    const totalQty = currentLesson.items.find((line) => line.id === product.id)?.qty ?? 0
+                    const scannedQty = learningScanned.filter((key) => key.startsWith(`${product.id}-`)).length
+                    const isTarget = totalQty > 0
+                    const completed = isTarget && scannedQty === totalQty
+                    return <button key={product.id} className={`lesson-fruit-choice ${completed ? 'scanned' : ''} ${isTarget ? 'is-target' : ''}`} onClick={() => scanLessonProduct(product.id)} disabled={completed || (lessonAllScanned && !completed)}>
+                      <span className="lesson-fruit-emoji">{product.emoji}</span><b dir="rtl" lang="ar">{product.arabic}</b><small>{product.name}</small><span className="lesson-fruit-price">{formatRupiah(product.price)}</span><span className="lesson-fruit-status">{completed ? '✓ Terscan' : isTarget ? `${scannedQty}/${totalQty} dipilih` : 'Pilih buah'}</span>
+                    </button>
+                  })}
+                </div>
+                <div className="lesson-scan-progress"><div><span>Progress scan</span><b>{Math.round((learningScanned.length / Math.max(1, lessonTasks.length)) * 100)}%</b></div><i><span style={{ width: `${(learningScanned.length / Math.max(1, lessonTasks.length)) * 100}%` }} /></i></div>
+                {lessonAllScanned && <div className="lesson-scan-success"><Check size={16} /> Semua buah pada cerita berhasil ditemukan. Lanjutkan ke tantangan menghitung tagihan.</div>}
+              </article>
+            </div>
+            {lessonAllScanned && (
+              <section className="bill-challenge-card">
+                <div className="bill-challenge-title"><div className="bill-challenge-icon"><Calculator size={19} /></div><div><span className="section-kicker">STEP 2 · MATH CHALLENGE</span><h3>Total Correct Bill Amount</h3><p>Hitung total semua buah yang sudah discan.</p></div></div>
+                <div className="bill-challenge-total"><small>Current total scanned</small><b>{formatRupiah(lessonTotal)}</b></div>
+                <div className="bill-answer-grid">{lessonBillChoices.map((amount) => <button key={amount} className={`bill-answer ${learningAnswer === amount ? (amount === lessonTotal ? 'answer-correct' : 'answer-wrong') : ''}`} onClick={() => submitLessonAnswer(amount)}>{formatRupiah(amount)}</button>)}</div>
+                {learningFeedback === 'correct' && <div className="perfect-register"><div><Check size={20} /></div><section><b>Perfect Register!</b><small>Hebat! Kamu menemukan buah yang tepat dan menghitung total {formatRupiah(lessonTotal)} dengan benar.</small></section><button onClick={continueLesson}>{learningRound === LESSON_ROUNDS.length ? 'Lihat hasil' : 'Continue'} <ArrowRight size={15} /></button></div>}
+                {learningFeedback === 'wrong' && <div className="try-again-note">Belum tepat. Periksa kembali harga setiap buah, lalu coba lagi.</div>}
+              </section>
+            )}
+            <div className="lesson-bottom-bar"><span><Trophy size={15} /> Skor belajar: <b>{learningScore}</b> / 100</span><span>Target ronde: {learningRound} dari 5</span></div>
+          </section>
+        )}
+
+        {activeSlide === 'results' && (
+          <section className="results-slide panel-surface page-enter">
+            <div className="results-hero"><div className="results-trophy"><Trophy size={30} /></div><span className="section-kicker">FRUITOPIA LEARNING REPORT</span><h2>{served > 0 ? 'Transaksi berhasil diselesaikan!' : 'Siap menjadi ahli belanja Arab?'}</h2><p>{served > 0 ? `Kamu sudah melayani ${served} pelanggan dan mendapatkan pengalaman baru.` : 'Selesaikan lima ronde belajar untuk mengumpulkan skor kosakata dan matematika.'}</p><div className="results-score"><b>{learningScore}</b><span>POIN BELAJAR</span></div></div>
+            <div className="results-stats"><div><small>Pelanggan dilayani</small><b>{served}</b></div><div><small>Omzet hari ini</small><b>{formatRupiah(revenue)}</b></div><div><small>Ronde belajar</small><b>{learningFeedback === 'correct' && learningRound === 5 ? '5/5' : `${learningRound - (learningFeedback === 'correct' ? 0 : 1)}/5`}</b></div><div><small>Skor maksimum</small><b>100</b></div></div>
+            <div className="vocabulary-review"><div><span className="section-kicker">ARABIC WORD BANK</span><h3>Kosakata buah yang dipelajari</h3></div><div className="vocabulary-grid">{PRODUCTS.map((product) => <div className="vocabulary-card" key={product.id}><span>{product.emoji}</span><b dir="rtl" lang="ar">{product.arabic}</b><small>{product.name}</small></div>)}</div></div>
+            <div className="results-actions"><button className="results-primary" onClick={() => goToSlide('mission')}><ClipboardList size={15} /> Kembali ke misi belanja</button><button className="results-secondary" onClick={restartLearning}><RotateCcw size={15} /> Ulangi 5 ronde belajar</button></div>
+          </section>
+        )}
+
+        <div className="slide-controls">
+          <button onClick={() => moveSlide(-1)} disabled={activeSlideIndex === 0}><ArrowLeft size={15} /> Sebelumnya</button>
+          <div><b>HALAMAN {activeSlideIndex + 1} / {GAME_SLIDES.length}</b><span>{GAME_SLIDES[activeSlideIndex].label}</span></div>
+          <button onClick={() => moveSlide(1)} disabled={activeSlideIndex === GAME_SLIDES.length - 1}>Selanjutnya <ArrowRight size={15} /></button>
+        </div>
+
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V13 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V14 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
