@@ -307,7 +307,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V5</small>
+            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V6</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -375,7 +375,7 @@ export default function App() {
               {customer && (
                 <div className="customer-bubble customer-bubble-active">
                   <span className="bubble-avatar">{customer.name.slice(0, 1)}</span>
-                  <div><b>{customerOrderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang memilih buah`}</b><small dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ! أُرِيدُ شِرَاءَ الْفَوَاكِهِ</small></div>
+                  <div><b>{orderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang memilih buah`}</b><small dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ! أُرِيدُ شِرَاءَ الْفَوَاكِهِ</small></div>
                 </div>
               )}
             </div>
@@ -509,7 +509,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V5 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V6 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 

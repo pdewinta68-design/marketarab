@@ -1,8 +1,8 @@
-# Fruitopia Arabic Market Simulator — V5
+# Fruitopia Arabic Market Simulator — V6
 
 Game edukasi toko buah 3D menggunakan React, Vite, Three.js, dan React Three Fiber.
 
-## Fitur V5
+## Fitur V6
 - Toko buah 3D bergaya kartun dengan rak, meja kasir, lampu, dan dekorasi.
 - Sepuluh jenis buah dengan ikon visual, nama Arab berharakat, terjemahan Indonesia, harga, dan stok.
 - Nama buah dalam bahasa Arab juga tampil sebagai label pada rak 3D.
@@ -13,7 +13,7 @@ Game edukasi toko buah 3D menggunakan React, Vite, Three.js, dan React Three Fib
 - Keranjang, pembayaran, stok, saldo, omzet, laba, XP, dan level toko.
 - Fallback visual bila WebGL tidak tersedia.
 - Ikon tren omzet dibuat sebagai SVG lokal sehingga tidak bergantung pada export `TrendingUp` dari lucide-react.
-- Penanda `BUILD V5` di header untuk memastikan deployment terbaru benar-benar tampil.
+- Penanda `BUILD V6` di header untuk memastikan deployment terbaru benar-benar tampil.
 
 ## Jalankan lokal
 ```bash
@@ -38,7 +38,7 @@ npm run preview
 Ekstrak ZIP, salin seluruh isi folder proyek ke root repository GitHub lama (replace file lama), lalu:
 ```bash
 git add .
-git commit -m "Fruitopia V5: Arabic shelf labels and customer shopping routes"
+git commit -m "Fruitopia V6: Arabic shelf labels and customer shopping routes"
 git push origin main
 ```
 
@@ -46,3 +46,9 @@ Setelah push, pastikan deployment Production Vercel menggunakan commit terbaru d
 
 ## Catatan
 Pelanggan menggunakan waypoint animation berbasis Three.js, bukan AI pathfinding/collision avoidance. Pergerakan terlihat mengelilingi rak dan mengikuti urutan rak dalam pesanan, tetapi bukan navigasi fisika kompleks.
+
+
+## V6 runtime fix
+Fixed a React runtime ReferenceError in the active-customer status bubble:
+`customerOrderReady` was referenced in `App.jsx` even though the local derived state is named `orderReady`.
+The GameScene prop remains `customerOrderReady={orderReady}` because that is the correct prop contract.
