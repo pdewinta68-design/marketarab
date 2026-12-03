@@ -1,19 +1,20 @@
-# Fruitopia Arabic Market Simulator — V8
+# Fruitopia Arabic Market Simulator — V9
 
-Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Pemain melayani pelanggan, memilih buah sesuai daftar belanja berbahasa Arab, dan menyelesaikan percakapan sampai pembayaran di kasir.
+Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Aplikasi langsung membuka halaman permainan/dashboard toko tanpa landing page atau menu pembuka.
 
-## Fitur V8
+## Fitur V9
 
-- Landing page/menu awal dengan gambar referensi `Supermarket Sort.webp` yang disertakan di `public/supermarket-sort-landing.webp`.
-- Tombol Mulai Bermain, Pilih Mode, Kosakata Buah, dan Cara Bermain.
-- Halaman kamus 10 kosakata buah Arab dengan harakat, terjemahan Indonesia, emoji, dan harga.
-- Area supermarket 3D dengan dua baris rak buah, lorong belanja, area kasir, label Arab, dan karakter penjual.
-- Pelanggan 3D yang bergerak mengelilingi toko dan mengunjungi rak berdasarkan daftar belanja.
-- Setiap pelanggan dilengkapi keranjang tangan dan troli.
-- Dialog pembeli–penjual dalam bahasa Arab dan terjemahan Indonesia: salam, permintaan, belanja, tanya total, pembayaran, dan penutup.
+- Langsung masuk ke halaman toko; landing page/menu pembuka dihapus.
+- Pilihan tata ruang Layout 1 dan Layout 2.
+- Layout 1: tiga rak gondola panjang sejajar di tengah, lemari pendingin di dinding belakang, freezer display di sisi kiri, rak buah interaktif di sisi kanan, dan kasir di bagian depan.
+- Layout 2: tiga rak island melintang di tengah, dengan freezer kiri, lemari pendingin belakang, rak buah kanan, dan kasir depan.
+- Sepuluh buah interaktif dengan nama Arab berharakat, arti Indonesia, ikon, dan harga.
+- Pelanggan 3D berjalan di jalur perimeter dan mengunjungi rak buah berdasarkan daftar belanja.
+- Setiap pelanggan memiliki troli dan keranjang.
+- Dialog pembeli–penjual bahasa Arab: salam, permintaan, bantuan belanja, pertanyaan total, pembayaran, dan penutup.
 - Checklist pesanan, stok, keranjang, harga, total pembayaran, saldo, omzet, laba, XP, dan level toko.
-- Tombol Menu Utama dari area permainan.
-- Layout responsif untuk desktop dan layar ponsel.
+- Area kasir dilengkapi monitor POS, conveyor, scanner, dan terminal pembayaran.
+- Layout responsif untuk desktop dan ponsel.
 
 ## Menjalankan secara lokal
 
@@ -47,14 +48,13 @@ Output produksi berada di folder `dist`.
 
 ## Kontrol game
 
+- Pilih Layout 1 atau Layout 2 di atas area 3D.
 - Drag mouse/touch pada area 3D: putar kamera.
 - Scroll/pinch: zoom.
-- Klik buah di rak atau centang daftar pelanggan: masukkan barang ke keranjang.
+- Klik buah di rak atau centang daftar belanja pelanggan: masukkan barang ke keranjang.
 - Ikuti tombol dialog untuk berpindah tahap percakapan.
 - Setelah semua pesanan lengkap, lanjutkan dialog sampai pembayaran.
 
 ## Catatan teknis
 
-Gerakan pelanggan menggunakan waypoint animation di dalam scene Three.js. Pelanggan aktif diarahkan melewati rak sesuai daftar belanja, lalu menuju area kasir ketika pesanan lengkap. Ini bukan sistem pathfinding AI dinamis.
-
-Gambar landing page adalah gambar referensi yang diberikan pengguna dan disertakan lokal agar tidak memerlukan URL eksternal.
+Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding/collision avoidance dinamis. Pelanggan aktif diarahkan melewati lorong dan titik pendekatan rak sesuai pesanan, kemudian menuju kasir ketika pesanan lengkap.

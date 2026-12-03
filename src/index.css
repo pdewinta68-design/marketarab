@@ -751,3 +751,76 @@ h1 span { color: #4a9a63; }
   .vocabulary-bottom { align-items: flex-start; flex-direction: column; }
   .menu-home-button { min-height: 31px; padding: 0 7px; font-size: 7px; }
 }
+
+
+/* V9: supermarket floor-plan selector and full supermarket fixtures */
+.layout-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #e1e9df;
+  border-radius: 10px;
+  background: #f5f8f2;
+}
+.layout-choice {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  color: #819084;
+  background: transparent;
+  font: 900 8px 'Nunito', sans-serif;
+  letter-spacing: .45px;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.layout-choice:hover { color: #347b55; background: #eaf3e8; }
+.layout-choice.active {
+  color: #fff;
+  background: linear-gradient(110deg, #39865a, #286f4e);
+  box-shadow: 0 2px 7px rgba(40,111,78,.18);
+}
+.three-store-title,
+.three-category-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 16px;
+  border: 2px solid rgba(255,255,255,.9);
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(28,91,142,.94);
+  box-shadow: 0 4px 12px rgba(21,63,90,.2);
+  white-space: nowrap;
+}
+.three-store-title b {
+  font: 900 14px 'Nunito', sans-serif;
+  letter-spacing: 1.2px;
+}
+.three-store-title small,
+.three-category-sign b {
+  font: 800 11px 'Noto Naskh Arabic', serif;
+}
+.three-category-sign {
+  padding: 6px 10px;
+  color: #fff;
+  background: rgba(52,126,75,.94);
+}
+.three-category-sign small {
+  font: 900 7px 'Nunito', sans-serif;
+  letter-spacing: 1px;
+}
+@media (max-width: 900px) {
+  .scene-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+  .layout-choice { min-height: 25px; padding: 0 8px; font-size: 7px; }
+}
+@media (max-width: 640px) {
+  .scene-tools { flex-direction: column; align-items: flex-end; }
+  .layout-switcher { gap: 2px; }
+  .layout-choice { min-height: 23px; padding: 0 6px; font-size: 6px; }
+  .three-store-title { padding: 5px 8px; }
+  .three-store-title b { font-size: 9px; }
+  .three-store-title small { font-size: 8px; }
+}

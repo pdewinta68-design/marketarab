@@ -9,7 +9,6 @@ import {
   ChevronRight,
   CircleHelp,
   Coins,
-  Gamepad2,
   Leaf,
   Minus,
   PackagePlus,
@@ -25,7 +24,6 @@ import {
 } from 'lucide-react'
 import GameScene from './components/GameScene.jsx'
 import SceneErrorBoundary from './components/SceneErrorBoundary.jsx'
-import { LandingPage, VocabularyPage } from './components/LandingPage.jsx'
 import { CUSTOMERS } from './data/customers.js'
 import { PRODUCTS, formatRupiah } from './data/products.js'
 
@@ -167,7 +165,6 @@ function ProductCard({ product, stock, cartQty, requestedQty, onAdd, onRestock, 
 }
 
 export default function App() {
-  const [screen, setScreen] = useState('landing')
   const [inventory, setInventory] = useState(INITIAL_INVENTORY)
   const [cart, setCart] = useState({})
   const [customer, setCustomer] = useState(() => makeCustomer(INITIAL_INVENTORY))
@@ -182,6 +179,7 @@ export default function App() {
   const [showGuide, setShowGuide] = useState(true)
   const [day, setDay] = useState(1)
   const [dialogueStep, setDialogueStep] = useState('greeting')
+  const [storeLayout, setStoreLayout] = useState('layout1')
 
   const products = useMemo(
     () => PRODUCTS.map((product) => ({ ...product, stock: inventory[product.id] ?? 0 })),
@@ -393,9 +391,6 @@ export default function App() {
     else if (dialogueStep === 'payment') checkout()
   }
 
-  if (screen === 'landing') return <LandingPage onStart={() => setScreen('game')} onVocabulary={() => setScreen('vocabulary')} />
-  if (screen === 'vocabulary') return <VocabularyPage onBack={() => setScreen('landing')} />
-
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -403,7 +398,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V8</small>
+            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V9</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -412,7 +407,6 @@ export default function App() {
           <span className="weather-label">☀️ Cerah · 28°C</span>
         </div>
         <div className="topbar-actions">
-          <button className="menu-home-button" onClick={() => setScreen('landing')}><Store size={15} /> MENU UTAMA</button>
           <div className="wallet-chip"><Coins size={17} /><span>{formatRupiah(cash)}</span></div>
           <button className="icon-button" aria-label="Panduan" onClick={() => setShowGuide((value) => !value)}><CircleHelp size={19} /></button>
         </div>
@@ -447,7 +441,10 @@ export default function App() {
                 <h2>Area Toko <span className="scene-subtitle">/ Tampilan 3D</span></h2>
               </div>
               <div className="scene-tools">
-                <span className="scene-chip"><Gamepad2 size={14} /> SIMULATOR</span>
+                <div className="layout-switcher" role="group" aria-label="Pilih tata letak toko">
+                  <button className={storeLayout === 'layout1' ? 'layout-choice active' : 'layout-choice'} onClick={() => setStoreLayout('layout1')} aria-pressed={storeLayout === 'layout1'}>Layout 1</button>
+                  <button className={storeLayout === 'layout2' ? 'layout-choice active' : 'layout-choice'} onClick={() => setStoreLayout('layout2')} aria-pressed={storeLayout === 'layout2'}>Layout 2</button>
+                </div>
                 <span className="scene-chip muted-chip"><span className="orbit-dot" /> DRAG UNTUK PUTAR</span>
               </div>
             </div>
@@ -455,6 +452,7 @@ export default function App() {
               <SceneErrorBoundary>
                 <GameScene
                   products={products}
+                  layout={storeLayout}
                   onSelectProduct={addToCart}
                   activeCustomerId={customer?.id ?? null}
                   activeCustomerOrder={customer?.order ?? []}
@@ -620,7 +618,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V8 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V9 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
