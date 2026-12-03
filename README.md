@@ -1,13 +1,13 @@
-# Fruitopia Arabic Market Simulator — V9
+# Fruitopia Arabic Market Simulator — V10
 
 Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Aplikasi langsung membuka halaman permainan/dashboard toko tanpa landing page atau menu pembuka.
 
-## Fitur V9
+## Fitur V10
 
 - Langsung masuk ke halaman toko; landing page/menu pembuka dihapus.
 - Pilihan tata ruang Layout 1 dan Layout 2.
 - Layout 1: tiga rak gondola panjang sejajar di tengah, lemari pendingin di dinding belakang, freezer display di sisi kiri, rak buah interaktif di sisi kanan, dan kasir di bagian depan.
-- Layout 2: tiga rak island melintang di tengah, dengan freezer kiri, lemari pendingin belakang, rak buah kanan, dan kasir depan.
+- Layout 2: dua rak island panjang melintang di tengah, dengan freezer kiri, lemari pendingin belakang, rak buah kanan, dan kasir depan.
 - Sepuluh buah interaktif dengan nama Arab berharakat, arti Indonesia, ikon, dan harga.
 - Pelanggan 3D berjalan di jalur perimeter dan mengunjungi rak buah berdasarkan daftar belanja.
 - Setiap pelanggan memiliki troli dan keranjang.
@@ -58,3 +58,17 @@ Output produksi berada di folder `dist`.
 ## Catatan teknis
 
 Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding/collision avoidance dinamis. Pelanggan aktif diarahkan melewati lorong dan titik pendekatan rak sesuai pesanan, kemudian menuju kasir ketika pesanan lengkap.
+
+
+## V10 — Full supermarket floorplan
+- Rebuilt the 3D environment as a larger supermarket with blue walls and timber flooring.
+- Added a rear storage room, a full bank of glass-door coolers, a tiered fresh-produce wall, and four chest freezers.
+- Added three central stocked gondola aisles with Layout 1 (parallel) and Layout 2 (crosswise) arrangements.
+- Moved the checkout to the front-right and added queue posts and trolley parking.
+- Kept Arabic fruit bins, active customer routes, trolleys, hand baskets, shopping checklist, dialogue, and checkout logic.
+
+
+## V11 updates
+- Face-to-face buyer–seller interaction at the checkout counter.
+- Every active customer carries a shopping mission and price list.
+- Arabic fruit vocabulary remains the core of the shopping tasks.

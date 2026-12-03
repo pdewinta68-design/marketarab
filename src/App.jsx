@@ -398,7 +398,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V9</small>
+            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V11</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -417,7 +417,7 @@ export default function App() {
           <div>
             <div className="eyebrow"><Sparkles size={14} /> مَتْجَرُ الْفَوَاكِهِ · TOKO BUAH IMPIANMU</div>
             <h1>Selamat datang di <span>Fruitopia!</span></h1>
-            <p>Layani pelanggan, pilih buah sesuai pesanan Arab, dan kembangkan tokomu.</p>
+            <p>Selesaikan misi belanja pelanggan, ikuti price list, dan latih percakapan bahasa Arab pembeli–penjual.</p>
           </div>
           <div className="level-card">
             <div className="level-badge"><Leaf size={17} /> LVL {level}</div>
@@ -438,7 +438,7 @@ export default function App() {
             <div className="scene-heading">
               <div>
                 <div className="section-kicker"><span className="live-dot" /> LIVE GAME VIEW</div>
-                <h2>Area Toko <span className="scene-subtitle">/ Tampilan 3D</span></h2>
+                <h2>Supermarket 3D <span className="scene-subtitle">/ Misi belanja · Face to face cashier · Kosakata Arab</span></h2>
               </div>
               <div className="scene-tools">
                 <div className="layout-switcher" role="group" aria-label="Pilih tata letak toko">
@@ -466,12 +466,12 @@ export default function App() {
               </div>
               <div className="scene-overlay scene-overlay-bottom">
                 <div className="scene-tip-icon"><ShoppingBag size={17} /></div>
-                <div><b>Jelajahi tokomu</b><small>Klik buah di rak 3D atau centang daftar belanja pelanggan.</small></div>
+                <div><b>Jelajahi tokomu</b><small>Selesaikan misi pelanggan: pilih buah Arab sesuai price list lalu temui penjual di kasir.</small></div>
               </div>
               {customer && (
                 <div className="customer-bubble customer-bubble-active">
                   <span className="bubble-avatar">{customer.name.slice(0, 1)}</span>
-                  <div><b>{orderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang berbelanja`}</b><small dir="rtl" lang="ar">{dialogue?.buyerArabic}</small></div>
+                  <div><b>{dialogueStep === 'price' || dialogueStep === 'payment' ? `${customer.name} berhadapan dengan penjual` : orderReady ? `${customer.name} menuju kasir` : `${customer.name} menyelesaikan misi belanja`}</b><small dir="rtl" lang="ar">{dialogue?.buyerArabic}</small></div>
                 </div>
               )}
             </div>
@@ -484,7 +484,7 @@ export default function App() {
           <aside className="management-column">
             <section className="customer-panel panel-surface">
               <div className="panel-title-row">
-                <div><div className="section-kicker">CUSTOMER SERVICE</div><h2>Daftar belanja pelanggan</h2></div>
+                <div><div className="section-kicker">SHOPPING MISSION</div><h2>Misi belanja pelanggan</h2></div>
                 <div className={`customer-status ${customer ? 'status-waiting' : ''}`}><i /> {customer ? 'Sedang belanja' : 'Kosong'}</div>
               </div>
               {customer ? (
@@ -494,8 +494,16 @@ export default function App() {
                     <div className="customer-details"><b>{customer.name}</b><span>Pelanggan · {customer.mood}</span></div>
                     <span className="customer-smile">☺</span>
                   </div>
+                  <div className="mission-hero">
+                    <div>
+                      <span className="mission-kicker">MISI AKTIF</span>
+                      <b>Selesaikan belanja sesuai price list pelanggan</b>
+                      <small>{customer.order.length} item wajib · {cartCount} item sudah masuk keranjang · total target {formatRupiah(customerTotal)}</small>
+                    </div>
+                    <div className="mission-badge">{selectedLines}/{customer.order.length}</div>
+                  </div>
                   <div className="dialogue-card">
-                    <div className="dialogue-heading"><span className="dialogue-live-dot" /> LATIHAN DIALOG · PEMBELI & PENJUAL</div>
+                    <div className="dialogue-heading"><span className="dialogue-live-dot" /> INTERAKSI BERHADAPAN · PEMBELI & PENJUAL</div>
                     <div className="dialogue-turn dialogue-buyer">
                       <span className="dialogue-role">PEMBELI · {customer.name}</span>
                       <b dir="rtl" lang="ar">{dialogue?.buyerArabic}</b>
@@ -509,9 +517,10 @@ export default function App() {
                     <button className="dialogue-action" onClick={advanceDialogue} disabled={dialogue?.actionDisabled}>
                       {dialogue?.actionLabel} <ChevronRight size={14} />
                     </button>
+                    {(dialogueStep === 'price' || dialogueStep === 'payment') && <div className="checkout-face-note"><Banknote size={13} /> Pembeli dan penjual sedang berhadapan di area kasir.</div>}
                     <div className="dialogue-progress"><i className={dialogueStep === 'greeting' ? 'current' : 'done'} /><i className={dialogueStep === 'request' ? 'current' : ['shopping','price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'shopping' ? 'current' : ['price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'price' ? 'current' : dialogueStep === 'payment' ? 'done' : ''} /><i className={dialogueStep === 'payment' ? 'current' : ''} /></div>
                   </div>
-                  <div className="order-instruction"><Check size={13} /> Centang buah yang diminta pelanggan:</div>
+                  <div className="order-instruction"><Check size={13} /> Price list pelanggan · centang buah Arab untuk menyelesaikan misi:</div>
                   <div className="order-list">
                     {customer.order.map((line) => {
                       const product = PRODUCTS.find((item) => item.id === line.id)
@@ -542,7 +551,7 @@ export default function App() {
                     <span>{selectedLines}/{customer.order.length} jenis buah dipilih</span>
                     <div><i style={{ width: `${(selectedLines / customer.order.length) * 100}%` }} /></div>
                   </div>
-                  <div className="order-total"><span>Total pesanan</span><b>{formatRupiah(customerTotal)}</b></div>
+                  <div className="order-total"><span>Total price list</span><b>{formatRupiah(customerTotal)}</b></div>
                 </>
               ) : (
                 <div className="empty-customer">
@@ -618,7 +627,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V9 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V11 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
