@@ -174,32 +174,58 @@ function FruitShape({ type, position = [0, 0, 0], scale = 1 }) {
   )
 }
 
-function ProductDisplay({ product, position, onSelect, aisleSide = 1, rotationY = 0, scale = 1 }) {
-  const offsets = [[-0.35, 0, -0.18], [0, 0.02, -0.22], [0.35, 0, -0.15], [-0.18, 0.03, 0.18], [0.2, 0.02, 0.2]]
+function ProductDisplay({ product, position, onSelect, rotationY = 0, scale = 1 }) {
+  const fruitOffsets = [
+    [-0.48, 0.98, -0.22], [-0.16, 1.02, -0.25], [0.18, 0.99, -0.2],
+    [0.48, 1.0, -0.18], [-0.3, 1.0, 0.2], [0.12, 1.0, 0.2], [0.43, 1.0, 0.2],
+  ]
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
-      <RoundedBox args={[1.7, 0.42, 1.22]} radius={0.08} smoothness={3} position={[0, 0.32, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#b87945" roughness={0.75} />
+      {/* Timber produce table with four legs and a shallow fruit crate. */}
+      {[-0.68, 0.68].map((x) => [-0.43, 0.43].map((z) => (
+        <mesh key={`${x}-${z}`} position={[x, 0.29, z]} castShadow>
+          <boxGeometry args={[0.09, 0.58, 0.09]} />
+          <meshStandardMaterial color="#80502f" roughness={0.82} />
+        </mesh>
+      )))}
+      <RoundedBox args={[1.72, 0.13, 1.2]} radius={0.035} smoothness={3} position={[0, 0.62, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#c58a52" roughness={0.76} />
       </RoundedBox>
-      <RoundedBox args={[1.72, 0.16, 1.24]} radius={0.045} smoothness={3} position={[0, 0.58, 0]} castShadow>
-        <meshStandardMaterial color="#d79a5d" roughness={0.68} />
-      </RoundedBox>
-      {offsets.map((offset, index) => (
-        <FruitShape key={index} type={product.type} position={[offset[0], 0.92 + offset[1], offset[2]]} scale={product.type === 'watermelon' ? 0.9 : 0.78} />
+      <mesh position={[0, 0.78, 0]} castShadow>
+        <boxGeometry args={[1.57, 0.22, 1.04]} />
+        <meshStandardMaterial color="#d8a16a" roughness={0.78} />
+      </mesh>
+      {[-0.76, 0.76].map((x) => (
+        <mesh key={x} position={[x, 0.88, 0]} castShadow>
+          <boxGeometry args={[0.07, 0.24, 1.08]} />
+          <meshStandardMaterial color="#a86c3e" roughness={0.8} />
+        </mesh>
       ))}
-      <mesh position={[0, 0.78, 0]} onClick={(event) => { event.stopPropagation(); onSelect(product.id) }} onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = 'auto' }}>
-        <boxGeometry args={[1.65, 0.8, 1.15]} />
+      {[-0.5, 0.5].map((z) => (
+        <mesh key={z} position={[0, 0.88, z]} castShadow>
+          <boxGeometry args={[1.56, 0.24, 0.07]} />
+          <meshStandardMaterial color="#a86c3e" roughness={0.8} />
+        </mesh>
+      ))}
+      {/* Red-and-cream market cloth, inspired by the reference produce stalls. */}
+      <mesh position={[0, 0.57, 0.615]}>
+        <boxGeometry args={[1.7, 0.22, 0.035]} />
+        <meshStandardMaterial color="#f5eee0" roughness={0.9} />
+      </mesh>
+      {Array.from({ length: 8 }).map((_, index) => (
+        <mesh key={index} position={[-0.74 + index * 0.21, 0.57, 0.638]}>
+          <boxGeometry args={[0.105, 0.22, 0.012]} />
+          <meshStandardMaterial color={index % 2 ? '#f4e9d8' : '#d65d50'} roughness={0.88} />
+        </mesh>
+      ))}
+      {fruitOffsets.map((offset, index) => (
+        <FruitShape key={index} type={product.type} position={offset} scale={product.type === 'watermelon' ? 0.64 : 0.59} />
+      ))}
+      <mesh position={[0, 0.92, 0]} onClick={(event) => { event.stopPropagation(); onSelect(product.id) }} onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = 'auto' }}>
+        <boxGeometry args={[1.62, 0.58, 1.08]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <mesh position={[0, 0.32, aisleSide * 0.63]}>
-        <boxGeometry args={[0.9, 0.2, 0.035]} />
-        <meshStandardMaterial color="#f8e8c8" />
-      </mesh>
-      <mesh position={[0, 0.32, aisleSide * 0.655]}>
-        <boxGeometry args={[0.7, 0.035, 0.012]} />
-        <meshStandardMaterial color="#a56c3f" />
-      </mesh>
-      <Html position={[0, 0.34, aisleSide * 0.74]} center distanceFactor={8} transform={false} occlude={false}>
+      <Html position={[0, 1.22, 0.68]} center distanceFactor={8} transform={false} occlude={false}>
         <div className="three-fruit-label" dir="auto">
           <b lang="ar" dir="rtl">{product.arabic}</b>
           <small>{product.name}</small>
@@ -210,45 +236,39 @@ function ProductDisplay({ product, position, onSelect, aisleSide = 1, rotationY 
   )
 }
 
-// Shopper paths cover the full supermarket perimeter and central aisles.
+// Shopper routes keep a wide central aisle clear between the timber produce tables.
 const CUSTOMER_ROUTES = [
-  [[-6.25, 5.25], [-6.25, -5.15], [6.2, -5.15], [6.2, 5.25]],
-  [[6.2, 5.25], [6.2, -5.15], [-6.25, -5.15], [-6.25, 5.25]],
-  [[-5.6, 5.25], [-5.6, 2.6], [-5.6, -5.15], [6.2, -5.15], [6.2, 5.25]],
-  [[4.8, 5.25], [6.2, 5.25], [6.2, -5.15], [-6.25, -5.15], [-6.25, 5.25]],
+  [[-6.2, 5.2], [-6.2, -5.1], [6.2, -5.1], [6.2, 5.2]],
+  [[6.2, 5.2], [6.2, -5.1], [-6.2, -5.1], [-6.2, 5.2]],
+  [[-5.8, 5.2], [-5.8, 2.5], [-5.8, -5.1], [6.2, -5.1], [6.2, 5.2]],
+  [[5.8, 5.2], [6.2, 5.2], [6.2, -5.1], [-6.2, -5.1], [-6.2, 5.2]],
 ]
 
-// Interactive fruit stands are placed along the right-hand fresh-produce wall.
 const FRUIT_SHELF_POINTS = {
-  apple: [3.25, -3.45],
-  banana: [3.25, -1.75],
-  orange: [3.25, -0.05],
-  strawberry: [3.25, 1.65],
-  grape: [3.25, 3.15],
-  watermelon: [4.8, -3.45],
-  pineapple: [4.8, -1.75],
-  mango: [4.8, -0.05],
-  lemon: [4.8, 1.65],
-  pear: [4.8, 3.15],
+  apple: [-3.55, -3.55],
+  banana: [-3.55, -1.78],
+  orange: [-3.55, 0.0],
+  strawberry: [-3.55, 1.78],
+  grape: [-3.55, 3.5],
+  watermelon: [3.55, -3.55],
+  pineapple: [3.55, -1.78],
+  mango: [3.55, 0.0],
+  lemon: [3.55, 1.78],
+  pear: [3.55, 3.5],
 }
-const AISLE_CENTER = 2.72
-const CHECKOUT_POINT = [4.35, 5.62]
-const SHOP_ENTRY = [0, 5.55]
-const QUEUE_POSITIONS = [[2.55, 5.1], [0.9, 5.1], [-0.75, 5.1]]
+const AISLE_CENTER = 0
+const CHECKOUT_POINT = [0, 5.45]
+const SHOP_ENTRY = [0, 5.35]
+const QUEUE_POSITIONS = [[2.75, 5.55], [1.55, 5.65], [-1.55, 5.65]]
 
 function makeShoppingRoute(order = []) {
-  const stops = [SHOP_ENTRY, [AISLE_CENTER, 4.75], [AISLE_CENTER, -4.45]]
+  const stops = [SHOP_ENTRY, [AISLE_CENTER, 3.95], [AISLE_CENTER, -4.45]]
   order.forEach((line) => {
     const target = FRUIT_SHELF_POINTS[line.id]
     if (!target) return
-    if (target[0] > 4) {
-      const bypassZ = target[1] + 0.72
-      stops.push([AISLE_CENTER, bypassZ], [target[0], bypassZ], target, [target[0], bypassZ], [AISLE_CENTER, bypassZ])
-    } else {
-      stops.push([AISLE_CENTER, target[1]], target, [AISLE_CENTER, target[1]])
-    }
+    stops.push([AISLE_CENTER, target[1]], target, [AISLE_CENTER, target[1]])
   })
-  stops.push([AISLE_CENTER, 4.75])
+  stops.push([AISLE_CENTER, 4.45])
   return stops
 }
 
@@ -329,7 +349,7 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
     const group = ref.current
     if (!group) return
 
-    const checkoutRoute = [[AISLE_CENTER, 4.75], [3.15, 5.25], CHECKOUT_POINT]
+    const checkoutRoute = [[AISLE_CENTER, 4.45], [0, 5.05], CHECKOUT_POINT]
     const activeStops = checkoutReady ? checkoutRoute : shoppingRoute
     const waitingSpot = QUEUE_POSITIONS[Math.max(0, Math.min(QUEUE_POSITIONS.length - 1, queueIndex))]
     const routeStops = active ? activeStops : queued ? [waitingSpot] : route
@@ -372,7 +392,7 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, desiredRotation, 8, delta)
     }
     if ((queued && distance < 0.24) || (active && checkoutReady && currentIndex >= lastIndex && distance < 0.28)) {
-      const desiredRotation = Math.atan2(4.35 - group.position.x, 3.55 - group.position.z)
+      const desiredRotation = Math.atan2(0 - group.position.x, 3.2 - group.position.z)
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, desiredRotation, 8, delta)
     }
 
@@ -578,62 +598,83 @@ function FreezerDisplay({ position }) {
   )
 }
 
-function CheckoutCounter({ position = [4.35, -0.45, 4.55] }) {
+function CheckoutCounter({ position = [0, -0.45, 4.35], total = 0, scannedCount = 0, scanCount = 0, cashierOpen = false }) {
   return (
     <group position={position}>
-      <RoundedBox args={[2.65, 0.82, 1.25]} radius={0.09} smoothness={4} position={[0, 0.45, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#d9e2e8" roughness={0.68} />
+      {/* Customer-facing checkout desk with red trim and a moving-belt surface. */}
+      <RoundedBox args={[3.55, 0.9, 1.42]} radius={0.1} smoothness={4} position={[0, 0.46, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#d8e0e6" roughness={0.62} />
       </RoundedBox>
-      <RoundedBox args={[2.72, 0.14, 1.31]} radius={0.06} smoothness={4} position={[0, 0.9, 0]} castShadow>
-        <meshStandardMaterial color="#f3f5f1" roughness={0.42} />
+      <RoundedBox args={[3.62, 0.14, 1.48]} radius={0.06} smoothness={4} position={[0, 0.94, 0]} castShadow>
+        <meshStandardMaterial color="#f7f3e9" roughness={0.4} />
       </RoundedBox>
-      <RoundedBox args={[2.68, 0.13, 0.06]} radius={0.025} smoothness={3} position={[0, 0.73, 0.63]}>
+      <RoundedBox args={[3.58, 0.14, 0.06]} radius={0.025} smoothness={3} position={[0, 0.72, 0.72]}>
         <meshStandardMaterial color="#d94d48" roughness={0.45} />
       </RoundedBox>
-      {/* Black conveyor belt */}
-      <RoundedBox args={[1.15, 0.055, 0.83]} radius={0.035} smoothness={3} position={[0.62, 1.0, 0.02]}>
+      <RoundedBox args={[1.45, 0.065, 0.9]} radius={0.035} smoothness={3} position={[0.88, 1.035, 0.02]}>
         <meshStandardMaterial color="#30383b" roughness={0.78} />
       </RoundedBox>
-      {/* POS monitor */}
-      <group position={[-0.72, 1.0, -0.12]}>
-        <mesh position={[0, 0.42, 0]} rotation={[-0.16, 0, 0]} castShadow>
-          <boxGeometry args={[0.76, 0.55, 0.09]} />
-          <meshStandardMaterial color="#303c43" roughness={0.45} />
+      {/* Monitor and illuminated total screen. */}
+      <group position={[-0.98, 1.0, -0.16]}>
+        <mesh position={[0, 0.46, 0]} rotation={[-0.13, 0, 0]} castShadow>
+          <boxGeometry args={[1.02, 0.74, 0.12]} />
+          <meshStandardMaterial color="#242d36" roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0.42, 0.052]} rotation={[-0.16, 0, 0]}>
-          <planeGeometry args={[0.64, 0.42]} />
-          <meshBasicMaterial color="#182b35" />
+        <mesh position={[0, 0.46, 0.066]} rotation={[-0.13, 0, 0]}>
+          <planeGeometry args={[0.9, 0.6]} />
+          <meshBasicMaterial color="#101d28" />
         </mesh>
-        <mesh position={[0, 0.1, 0]}>
-          <boxGeometry args={[0.08, 0.28, 0.08]} />
-          <meshStandardMaterial color="#77858a" metalness={0.35} />
-        </mesh>
-        <mesh position={[0, -0.03, 0]}>
-          <boxGeometry args={[0.46, 0.07, 0.3]} />
-          <meshStandardMaterial color="#536168" />
-        </mesh>
+        <mesh position={[0, 0.05, 0]}><boxGeometry args={[0.12, 0.34, 0.12]} /><meshStandardMaterial color="#9aa7aa" metalness={0.35} /></mesh>
+        <mesh position={[0, -0.1, 0]}><boxGeometry args={[0.64, 0.08, 0.38]} /><meshStandardMaterial color="#4e5b63" /></mesh>
+        <Html position={[0, 0.47, 0.075]} center distanceFactor={5.5} transform occlude={false}>
+          <div className="three-pos-screen">
+            <small>{cashierOpen ? 'TOTAL BELANJA' : 'KASIR FRUITOPIA'}</small>
+            <b>Rp {total.toLocaleString('id-ID')}</b>
+            <span>{scannedCount}/{scanCount} ITEM TERSCAN</span>
+          </div>
+        </Html>
       </group>
-      {/* Scanner and payment terminal */}
-      <RoundedBox args={[0.34, 0.09, 0.26]} radius={0.035} smoothness={3} position={[-0.13, 1.0, 0.42]}>
-        <meshStandardMaterial color="#26343a" />
+      {/* Barcode scanner with red scan window. */}
+      <RoundedBox args={[0.4, 0.12, 0.34]} radius={0.04} smoothness={3} position={[-0.08, 1.02, 0.45]}>
+        <meshStandardMaterial color="#27343a" roughness={0.38} />
       </RoundedBox>
-      <group position={[-0.18, 1.0, -0.42]} rotation={[-0.2, 0, 0]}>
-        <RoundedBox args={[0.28, 0.08, 0.4]} radius={0.035} smoothness={3}>
-          <meshStandardMaterial color="#394a53" />
-        </RoundedBox>
-        <mesh position={[0, 0.052, 0]}>
-          <planeGeometry args={[0.2, 0.28]} />
-          <meshBasicMaterial color="#71b9a0" />
-        </mesh>
-      </group>
-      <mesh position={[0.55, 1.08, -0.48]} rotation={[-0.1, 0, 0]}>
-        <boxGeometry args={[0.35, 0.04, 0.26]} />
-        <meshStandardMaterial color="#f4c34e" />
+      <mesh position={[-0.08, 1.09, 0.45]}>
+        <boxGeometry args={[0.23, 0.012, 0.19]} />
+        <meshBasicMaterial color="#ff5148" />
       </mesh>
+      {/* Physical keypad and card terminal. */}
+      <group position={[-0.35, 1.02, -0.55]} rotation={[-0.18, 0, 0]}>
+        <RoundedBox args={[0.55, 0.1, 0.48]} radius={0.04} smoothness={3}>
+          <meshStandardMaterial color="#38454d" />
+        </RoundedBox>
+        {Array.from({ length: 12 }).map((_, index) => (
+          <mesh key={index} position={[-0.19 + (index % 3) * 0.19, 0.065, -0.15 + Math.floor(index / 3) * 0.1]}>
+            <boxGeometry args={[0.11, 0.025, 0.065]} />
+            <meshStandardMaterial color={index === 11 ? '#55a878' : '#d9e2e5'} />
+          </mesh>
+        ))}
+      </group>
+      <group position={[1.45, 1.0, -0.47]} rotation={[-0.12, 0, 0]}>
+        <RoundedBox args={[0.48, 0.12, 0.38]} radius={0.045} smoothness={3}>
+          <meshStandardMaterial color="#34434b" />
+        </RoundedBox>
+        <mesh position={[0, 0.07, -0.025]}>
+          <planeGeometry args={[0.31, 0.2]} />
+          <meshBasicMaterial color="#8bcbb0" />
+        </mesh>
+        <Html position={[0, 0.09, 0.02]} center distanceFactor={9}>
+          <div className="three-terminal-screen"><b>دَفْعٌ</b><small>PAY</small></div>
+        </Html>
+      </group>
+      {/* Cash drawer and receipt printer at the seller's side. */}
+      <RoundedBox args={[0.72, 0.13, 0.42]} radius={0.035} smoothness={3} position={[0.7, 0.76, -0.52]}>
+        <meshStandardMaterial color="#aeb8bb" metalness={0.25} roughness={0.55} />
+      </RoundedBox>
+      <mesh position={[0.7, 0.84, -0.52]}><boxGeometry args={[0.48, 0.015, 0.24]} /><meshStandardMaterial color="#4a5559" /></mesh>
+      <mesh position={[1.05, 1.03, 0.46]}><boxGeometry args={[0.25, 0.16, 0.2]} /><meshStandardMaterial color="#f2e7d1" /></mesh>
     </group>
   )
 }
-
 
 function WallCooler({ position }) {
   const packColors = ['#4f9ac7', '#f2b64d', '#e96b5a', '#71a66e', '#d77c9b', '#e6a05c']
@@ -824,9 +865,9 @@ function ProduceWallRack({ position }) {
   const fruitColors = ['#e64e42', '#f0a72e', '#73a94c', '#e6c34d', '#b55c83']
   return (
     <group position={position}>
-      <mesh position={[0, 1.55, -0.18]} castShadow><boxGeometry args={[4.45, 3.0, 0.18]} /><meshStandardMaterial color="#d8e4e8" /></mesh>
+      <mesh position={[0, 1.55, -0.18]} castShadow><boxGeometry args={[4.45, 3.0, 0.18]} /><meshStandardMaterial color="#e6d2bd" /></mesh>
       {[-1.95, -0.98, 0, 0.98, 1.95].map((x, i) => (
-        <mesh key={i} position={[x, 1.55, -0.06]}><boxGeometry args={[0.045, 2.9, 0.06]} /><meshStandardMaterial color="#9ab1ba" /></mesh>
+        <mesh key={i} position={[x, 1.55, -0.06]}><boxGeometry args={[0.045, 2.9, 0.06]} /><meshStandardMaterial color="#a9784d" /></mesh>
       ))}
       {[0.62, 1.42, 2.22].map((y, row) => (
         <group key={row}>
@@ -843,7 +884,7 @@ function ProduceWallRack({ position }) {
           ))}
         </group>
       ))}
-      <mesh position={[0, 3.18, 0.22]}><boxGeometry args={[4.6, 0.12, 0.98]} /><meshStandardMaterial color="#3b7896" /></mesh>
+      <mesh position={[0, 3.18, 0.22]}><boxGeometry args={[4.6, 0.12, 0.98]} /><meshStandardMaterial color="#c77f49" /></mesh>
       <Html position={[0, 3.38, 0.25]} center distanceFactor={10}>
         <div className="three-category-sign"><b>FRESH PRODUCE</b><small>خُضَارٌ وَفَوَاكِهُ</small></div>
       </Html>
@@ -862,113 +903,131 @@ function AisleHeader({ position, title, arabic, color = '#247cae' }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1' }) {
-  const rowZ = [-3.45, -1.75, -0.05, 1.65, 3.15]
-  const productPositions = products.map((product, index) => {
-    const column = index < 5 ? 0 : 1
-    const row = index % 5
-    return [column === 0 ? 4.05 : 5.42, -0.45, rowZ[row]]
-  })
-
-  // Layout 1 mirrors the reference's long parallel gondolas. Layout 2 uses crosswise island shelving.
-  const layoutOneShelves = [
-    { position: [-3.35, -0.45, -0.62], rotationY: 0, length: 5.65 },
-    { position: [-1.28, -0.45, -0.62], rotationY: 0, length: 5.65 },
-    { position: [0.79, -0.45, -0.62], rotationY: 0, length: 5.65 },
-  ]
-  const layoutTwoShelves = [
-    { position: [-1.75, -0.45, -2.25], rotationY: Math.PI / 2, length: 5.65 },
-    { position: [-1.75, -0.45, 0.55], rotationY: Math.PI / 2, length: 5.65 },
-  ]
-  const shelves = layout === 'layout2' ? layoutTwoShelves : layoutOneShelves
-
+function MarketPoster({ position, accent = '#69a75e', title = 'SALE' }) {
   return (
-    <group>
-      {/* Full-size supermarket floor with warm timber planks. */}
-      <mesh position={[0, -0.58, 0]} receiveShadow>
-        <boxGeometry args={[14.2, 0.24, 12.5]} />
-        <meshStandardMaterial color="#dca15e" roughness={0.86} />
+    <group position={position}>
+      <mesh position={[0, 0.55, 0]} castShadow>
+        <boxGeometry args={[0.72, 0.9, 0.07]} />
+        <meshStandardMaterial color="#fffaf0" roughness={0.82} />
       </mesh>
-      {Array.from({ length: 25 }).map((_, index) => (
-        <mesh key={index} position={[0, -0.448, -6.0 + index * 0.5]}>
-          <boxGeometry args={[14.05, 0.009, 0.018]} /><meshStandardMaterial color="#b97e43" transparent opacity={0.42} />
-        </mesh>
+      <mesh position={[0, 0.55, 0.045]}>
+        <planeGeometry args={[0.62, 0.78]} />
+        <meshBasicMaterial color={accent} />
+      </mesh>
+      <Html position={[0, 0.55, 0.09]} center distanceFactor={8}>
+        <div className="three-sale-poster"><b>{title}</b><small>طَازَجٌ كُلَّ يَوْمٍ</small><strong>FRUIT</strong></div>
+      </Html>
+    </group>
+  )
+}
+
+function MarketScale({ position }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.48, 0]} castShadow><cylinderGeometry args={[0.11, 0.15, 0.9, 12]} /><meshStandardMaterial color="#8e9b9b" metalness={0.55} roughness={0.35} /></mesh>
+      <mesh position={[0, 0.98, 0]} castShadow><cylinderGeometry args={[0.25, 0.2, 0.1, 20]} /><meshStandardMaterial color="#d5d9d2" metalness={0.35} roughness={0.38} /></mesh>
+      <mesh position={[0, 1.25, -0.03]} rotation={[-0.2, 0, 0]} castShadow><boxGeometry args={[0.38, 0.28, 0.09]} /><meshStandardMaterial color="#e8e8dc" /></mesh>
+      <mesh position={[0, 1.25, 0.025]} rotation={[-0.2, 0, 0]}><planeGeometry args={[0.29, 0.18]} /><meshBasicMaterial color="#718d7d" /></mesh>
+    </group>
+  )
+}
+
+function MarketBackShelf({ position }) {
+  return (
+    <group position={position}>
+      {[-0.82, 0, 0.82].map((x) => (
+        <mesh key={x} position={[x, 0.92, 0]} castShadow><boxGeometry args={[0.08, 1.9, 0.72]} /><meshStandardMaterial color="#9b6742" /></mesh>
       ))}
-      {Array.from({ length: 15 }).map((_, index) => (
-        <mesh key={`seam-${index}`} position={[-6.8 + index * 0.97, -0.447, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <boxGeometry args={[12.3, 0.008, 0.012]} /><meshStandardMaterial color="#f4c889" transparent opacity={0.34} />
-        </mesh>
-      ))}
-      {/* Blue supermarket walls; front remains open for the camera. */}
-      <mesh position={[0, 2.0, -6.25]} castShadow receiveShadow><boxGeometry args={[14.2, 5.1, 0.28]} /><meshStandardMaterial color="#3197d5" roughness={0.88} /></mesh>
-      <mesh position={[-7.05, 1.9, -0.1]} castShadow receiveShadow><boxGeometry args={[0.25, 4.8, 12.3]} /><meshStandardMaterial color="#3ba4e2" roughness={0.9} /></mesh>
-      <mesh position={[7.05, 1.9, -0.1]} castShadow receiveShadow><boxGeometry args={[0.25, 4.8, 12.3]} /><meshStandardMaterial color="#3ba4e2" roughness={0.9} /></mesh>
-      <mesh position={[0, 4.55, -6.08]}><boxGeometry args={[13.7, 0.18, 0.32]} /><meshStandardMaterial color="#1f6fa9" /></mesh>
-      <StoreTitleSign />
-
-      {/* Storage room at the rear-left, as in the simulator reference. */}
-      <StorageRoom position={[-5.55, -0.45, -5.95]} />
-
-      {/* Long bank of glass-door refrigerators across the back wall. */}
-      <WallCooler position={[-3.55, -0.45, -5.48]} />
-      <WallCooler position={[-1.25, -0.45, -5.48]} />
-      <WallCooler position={[1.05, -0.45, -5.48]} />
-      <ProduceWallRack position={[4.35, -0.45, -5.55]} />
-
-      {/* Frozen-food chest islands on the left side. */}
-      <FreezerDisplay position={[-5.82, -0.45, -3.42]} />
-      <FreezerDisplay position={[-5.82, -0.45, -1.45]} />
-      <FreezerDisplay position={[-5.82, -0.45, 0.52]} />
-      <FreezerDisplay position={[-5.82, -0.45, 2.49]} />
-      <AisleHeader position={[-5.75, 2.15, -4.5]} title="FROZEN" arabic="مُجَمَّدَاتٌ" color="#277eaf" />
-
-      {/* Three fully stocked center gondolas, switchable between two layouts. */}
-      {shelves.map((shelf, index) => (
-        <GroceryGondola key={`${layout}-${index}`} position={shelf.position} rotationY={shelf.rotationY} length={shelf.length} accent={index === 1 ? '#e7a43d' : '#287eaf'} />
-      ))}
-      <AisleHeader position={[-3.35, 2.0, -3.65]} title="SNACKS" arabic="وَجَبَاتٌ خَفِيفَةٌ" />
-      <AisleHeader position={[-1.28, 2.0, -3.65]} title="DRINKS" arabic="مَشْرُوبَاتٌ" />
-      <AisleHeader position={[0.79, 2.0, -3.65]} title="GROCERY" arabic="مَوَادُّ غِذَائِيَّةٌ" />
-
-      {/* Fresh-fruit interactive bins with Arabic labels on the right produce aisle. */}
-      {products.map((product, index) => (
-        <ProductDisplay key={product.id} product={product} position={productPositions[index]} onSelect={onSelectProduct} rotationY={Math.PI / 2} aisleSide={-1} scale={0.68} />
-      ))}
-      <AisleHeader position={[5.92, 2.05, -4.35]} title="FRESH FRUIT" arabic="فَوَاكِهُ طَازَجَةٌ" color="#32844d" />
-
-      {/* Checkout lane at the front-right with POS, scanner and conveyor belt. */}
-      <CheckoutCounter position={[4.35, -0.45, 4.55]} />
-      <CashierCharacter position={[4.35, -0.45, 3.55]} showInteraction={Boolean(activeCustomerId) && ['price', 'payment'].includes(customerDialogueStep)} customerName={CUSTOMERS.find((c) => c.id === activeCustomerId)?.name ?? 'Pelanggan'} />
-      {[-0.48, 0.48].map((x, index) => (
-        <group key={index} position={[2.45 + x, -0.45, 5.15]}>
-          <mesh position={[0, 0.42, 0]}><cylinderGeometry args={[0.045, 0.045, 0.84, 10]} /><meshStandardMaterial color="#d6dfe3" metalness={0.5} /></mesh>
-          <mesh position={[0, 0.86, 0]}><sphereGeometry args={[0.12, 12, 10]} /><meshStandardMaterial color="#e8bd56" /></mesh>
-        </group>
-      ))}
-      <TrolleyParking position={[-5.55, -0.45, 4.6]} />
-      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
-
-      {/* Entrance and floor markings. */}
-      <mesh position={[0, -0.435, 5.98]}><boxGeometry args={[2.65, 0.02, 0.13]} /><meshStandardMaterial color="#f5d48a" /></mesh>
-      <Html position={[0, 0.08, 5.82]} center distanceFactor={10}><div className="three-entrance-sign"><b>مَدْخَل</b><small>MASUK</small></div></Html>
-      {[-1.8, 0, 1.8].map((x, index) => (
-        <mesh key={index} position={[x, -0.435, 5.55]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[0.14, 0.3, 3]} /><meshBasicMaterial color="#fff0c9" /></mesh>
-      ))}
-      <Plant position={[-6.35, -0.45, -5.2]} />
-      <Plant position={[6.35, -0.45, -5.2]} />
-
-      {/* Overhead supermarket lights and ceiling beams. */}
-      {[-4.2, -1.4, 1.4, 4.2].map((x, index) => (
-        <group key={index} position={[x, 4.35, -0.45]}>
-          <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.025, 0.025, 0.4, 8]} /><meshStandardMaterial color="#8798a1" /></mesh>
-          <mesh position={[0, -0.12, 0]}><boxGeometry args={[1.25, 0.12, 0.55]} /><meshStandardMaterial color="#fff2cf" emissive="#ffe4a2" emissiveIntensity={0.38} /></mesh>
+      {[0.2, 0.86, 1.52].map((y) => (
+        <group key={y}>
+          <mesh position={[0, y, 0]} castShadow><boxGeometry args={[1.8, 0.1, 0.82]} /><meshStandardMaterial color="#c28a53" roughness={0.8} /></mesh>
+          {[-0.56, 0, 0.56].map((x, index) => (
+            <mesh key={x} position={[x, y + 0.2, 0]} castShadow><boxGeometry args={[0.38, 0.32, 0.42]} /><meshStandardMaterial color={['#d9a14f', '#7fa05a', '#b96950'][index]} /></mesh>
+          ))}
         </group>
       ))}
     </group>
   )
 }
 
-export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting' }) {
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false }) {
+  const rowZ = [-3.55, -1.78, 0, 1.78, 3.5]
+  const productPositions = products.map((product, index) => {
+    const side = index < 5 ? -4.78 : 4.78
+    const row = index % 5
+    const z = rowZ[row] + (layout === 'layout2' ? (row % 2 ? 0.22 : -0.12) : 0)
+    return [side, -0.45, z]
+  })
+
+  return (
+    <group>
+      {/* Cream ceramic tile floor, replacing the blue supermarket floor. */}
+      <mesh position={[0, -0.59, 0]} receiveShadow>
+        <boxGeometry args={[14.2, 0.25, 12.5]} />
+        <meshStandardMaterial color="#d9c8b2" roughness={0.9} />
+      </mesh>
+      {Array.from({ length: 13 }).flatMap((_, row) => Array.from({ length: 15 }).map((__, col) => (
+        <mesh key={`tile-${row}-${col}`} position={[-6.5 + col * 0.92, -0.455, -5.5 + row * 0.92]} receiveShadow>
+          <boxGeometry args={[0.88, 0.025, 0.88]} />
+          <meshStandardMaterial color={(row + col) % 2 ? '#f3eadb' : '#e9ddca'} roughness={0.92} />
+        </mesh>
+      )))}
+      {/* Warm cream and dusty-rose walls with a green produce border. */}
+      <mesh position={[0, 2.0, -6.25]} castShadow receiveShadow><boxGeometry args={[14.2, 5.1, 0.28]} /><meshStandardMaterial color="#f1ddd1" roughness={0.9} /></mesh>
+      <mesh position={[-7.05, 1.9, -0.1]} castShadow receiveShadow><boxGeometry args={[0.25, 4.8, 12.3]} /><meshStandardMaterial color="#f5e9dc" roughness={0.9} /></mesh>
+      <mesh position={[7.05, 1.9, -0.1]} castShadow receiveShadow><boxGeometry args={[0.25, 4.8, 12.3]} /><meshStandardMaterial color="#f5e9dc" roughness={0.9} /></mesh>
+      <mesh position={[0, 0.72, -6.06]}><boxGeometry args={[14.0, 0.72, 0.12]} /><meshStandardMaterial color="#91b96d" roughness={0.92} /></mesh>
+      {Array.from({ length: 34 }).map((_, index) => (
+        <mesh key={`grass-back-${index}`} position={[-6.8 + index * 0.41, 1.06 + (index % 3) * 0.035, -5.98]} rotation={[0, 0, (index % 2 ? 1 : -1) * 0.18]}>
+          <coneGeometry args={[0.12, 0.42, 3]} /><meshStandardMaterial color={index % 2 ? '#77a85d' : '#9bc476'} />
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 6.92, 0.72, -0.05]}><boxGeometry args={[0.1, 0.72, 12.0]} /><meshStandardMaterial color="#91b96d" /></mesh>
+      ))}
+      <StoreTitleSign />
+
+      {/* Back-wall timber shelves and market posters like the produce-shop reference. */}
+      <ProduceWallRack position={[0, -0.45, -5.82]} />
+      <MarketBackShelf position={[4.55, -0.45, -5.42]} />
+      <MarketPoster position={[-5.35, 1.0, -6.02]} accent="#6caa62" title="SALE" />
+      <MarketPoster position={[-2.95, 1.0, -6.02]} accent="#e7a14a" title="FRESH" />
+      <MarketPoster position={[2.95, 1.0, -6.02]} accent="#6caa62" title="SALE" />
+      <MarketPoster position={[5.35, 1.0, -6.02]} accent="#e7a14a" title="FRESH" />
+
+      {/* Ten wooden fruit crates arranged as two market-stall rows. */}
+      {products.map((product, index) => (
+        <ProductDisplay key={product.id} product={product} position={productPositions[index]} onSelect={onSelectProduct} rotationY={index < 5 ? 0 : Math.PI} scale={0.9} />
+      ))}
+      <MarketScale position={[-5.85, -0.45, -4.72]} />
+      <MarketScale position={[5.85, -0.45, -4.72]} />
+      <Plant position={[-6.3, -0.45, 4.8]} />
+      <Plant position={[6.3, -0.45, 4.8]} />
+
+      {/* Open central aisle leads shoppers to the cashier. */}
+      <mesh position={[0, -0.435, 5.98]}><boxGeometry args={[2.65, 0.02, 0.13]} /><meshStandardMaterial color="#e5b965" /></mesh>
+      <Html position={[0, 0.08, 5.82]} center distanceFactor={10}><div className="three-entrance-sign"><b>مَدْخَل</b><small>MASUK</small></div></Html>
+      {[-1.8, 0, 1.8].map((x, index) => (
+        <mesh key={index} position={[x, -0.435, 5.55]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[0.14, 0.3, 3]} /><meshBasicMaterial color="#fff0c9" /></mesh>
+      ))}
+
+      {/* Checkout station: POS monitor, conveyor, scanner, keypad and payment terminal. */}
+      <CheckoutCounter position={[0, -0.45, 4.35]} total={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} />
+      <CashierCharacter position={[0, -0.45, 3.2]} showInteraction={Boolean(activeCustomerId) && ['price', 'payment'].includes(customerDialogueStep)} customerName={CUSTOMERS.find((c) => c.id === activeCustomerId)?.name ?? 'Pelanggan'} />
+      <TrolleyParking position={[-5.7, -0.45, 4.35]} />
+      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
+      {/* Soft warm market lighting. */}
+      {[-4.2, -1.4, 1.4, 4.2].map((x, index) => (
+        <group key={index} position={[x, 4.35, -0.45]}>
+          <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.025, 0.025, 0.4, 8]} /><meshStandardMaterial color="#b39b7e" /></mesh>
+          <mesh position={[0, -0.12, 0]}><boxGeometry args={[1.25, 0.12, 0.55]} /><meshStandardMaterial color="#fff1d8" emissive="#ffe0ad" emissiveIntensity={0.28} /></mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
@@ -977,17 +1036,17 @@ export default function GameScene({ products, layout = 'layout1', onSelectProduc
       camera={{ position: [15.2, 15.6, 19.2], fov: 37, near: 0.1, far: 110 }}
       gl={{ antialias: true, alpha: false }}
       onCreated={({ gl }) => {
-        gl.setClearColor('#78c8f2')
+        gl.setClearColor('#f4e9dc')
         gl.outputColorSpace = THREE.SRGBColorSpace
       }}
     >
-      <color attach="background" args={['#78c8f2']} />
-      <fog attach="fog" args={['#78c8f2', 27, 52]} />
-      <ambientLight intensity={1.05} />
-      <hemisphereLight args={['#fff4df', '#7b9278', 0.72]} />
-      <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
-      <directionalLight position={[-7, 7, -3]} intensity={0.65} color="#c7e9ff" />
-      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
+      <color attach="background" args={['#f4e9dc']} />
+      <fog attach="fog" args={['#f4e9dc', 27, 52]} />
+      <ambientLight intensity={1.12} />
+      <hemisphereLight args={['#fff3e3', '#82916d', 0.72]} />
+      <directionalLight position={[7, 12, 7]} intensity={2.0} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
+      <directionalLight position={[-7, 7, -3]} intensity={0.62} color="#ffe2cf" />
+      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} checkoutTotal={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault

@@ -1,19 +1,19 @@
-# Fruitopia Arabic Market Simulator — V12
+# Fruitopia Arabic Market Simulator — V13
 
 Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Aplikasi langsung membuka halaman permainan/dashboard toko tanpa landing page atau menu pembuka.
 
-## Fitur V10
+## Fitur utama
 
 - Langsung masuk ke halaman toko; landing page/menu pembuka dihapus.
 - Pilihan tata ruang Layout 1 dan Layout 2.
-- Layout 1: tiga rak gondola panjang sejajar di tengah, lemari pendingin di dinding belakang, freezer display di sisi kiri, rak buah interaktif di sisi kanan, dan kasir di bagian depan.
-- Layout 2: dua rak island panjang melintang di tengah, dengan freezer kiri, lemari pendingin belakang, rak buah kanan, dan kasir depan.
+- Tata ruang pasar buah dengan lantai ubin krem, dinding pastel, lis hijau, poster promosi, rak kayu, peti buah, timbangan, dan meja display seperti referensi.
+- Dua variasi penempatan meja display buah; jalur tengah tetap terbuka untuk pelanggan.
 - Sepuluh buah interaktif dengan nama Arab berharakat, arti Indonesia, ikon, dan harga.
 - Pelanggan 3D berjalan di jalur perimeter dan mengunjungi rak buah berdasarkan daftar belanja.
 - Setiap pelanggan memiliki troli dan keranjang.
 - Dialog pembeli–penjual bahasa Arab: salam, permintaan, bantuan belanja, pertanyaan total, pembayaran, dan penutup.
 - Checklist pesanan, stok, keranjang, harga, total pembayaran, saldo, omzet, laba, XP, dan level toko.
-- Area kasir dilengkapi monitor POS, conveyor, scanner, dan terminal pembayaran.
+- Area kasir dilengkapi monitor POS dinamis, conveyor, pemindai barcode, keypad, terminal pembayaran, dan laci uang.
 - Layout responsif untuk desktop dan ponsel.
 
 ## Menjalankan secara lokal
@@ -83,3 +83,18 @@ Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding/collision
 
 ### Voice support
 Arabic speech uses the browser/device Web Speech API. Availability and pronunciation depend on whether an Arabic voice is installed in the user's operating system/browser. The written Arabic dialogue remains available if speech synthesis is unsupported.
+
+
+## V13 — Market furniture and interactive cash payment
+- Replaced the blue supermarket gondolas/freezers with a warm produce-market interior: cream tile floor, dusty-rose walls, green grass trim, sale posters, timber fruit crates, wall produce rack, weighing scales, and wooden back shelving.
+- Moved the checkout lane to the front-center so the active shopper stands directly opposite the cashier.
+- Added a live POS display showing the order total and scanned-item progress.
+- Added a cash tender mini-game with Rp500–Rp100,000 denominations, payment sufficiency checks, and automatic change calculation.
+- Added cashier-scene dialogue bubbles for both buyer and seller; Arabic speech reads the payment and change dialogue when voice is enabled.
+
+### Checkout flow
+1. Complete the customer's Arabic shopping checklist.
+2. Continue the buyer–seller dialogue until the customer reaches the cashier.
+3. Open the cashier mini-game and scan every ordered unit.
+4. Select the cash denominations handed over by the customer.
+5. When the amount is sufficient, accept payment; the app calculates and returns change before the next customer is served.

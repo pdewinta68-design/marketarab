@@ -32,6 +32,7 @@ import { CUSTOMERS } from './data/customers.js'
 import { PRODUCTS, formatRupiah } from './data/products.js'
 
 const INITIAL_INVENTORY = Object.fromEntries(PRODUCTS.map((product) => [product.id, product.stock]))
+const CASH_DENOMINATIONS = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]
 
 function makeCustomer(inventory, missionLevel = 1, profileOverride = null) {
   const available = PRODUCTS.filter((product) => (inventory[product.id] ?? 0) > 0)
@@ -93,7 +94,7 @@ function toArabicDigits(value) {
   return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
 }
 
-function buildCustomerDialogue(customer, total, step, orderReady) {
+function buildCustomerDialogue(customer, total, step, orderReady, cashTendered = 0, cashierOpen = false) {
   if (!customer) return null
   const lines = customer.order.map((line) => PRODUCTS.find((product) => product.id === line.id)).filter(Boolean)
   const arabicAccusative = {
@@ -103,6 +104,8 @@ function buildCustomerDialogue(customer, total, step, orderReady) {
   }
   const arabicItems = lines.map((product) => arabicAccusative[product.id] ?? product.arabic).join(' وَ')
   const indonesianItems = lines.map((product) => product.name).join(', ')
+  const change = Math.max(0, cashTendered - total)
+  const enoughCash = cashTendered >= total && total > 0
 
   const turns = {
     greeting: {
@@ -138,12 +141,16 @@ function buildCustomerDialogue(customer, total, step, orderReady) {
       actionDisabled: false,
     },
     payment: {
-      buyerArabic: 'تَفَضَّلْ، هٰذَا الْمَبْلَغُ. شُكْرًا لَكَ.',
-      buyerTranslation: 'Silakan, ini pembayarannya. Terima kasih.',
-      sellerArabic: 'شُكْرًا لَكَ، تَفَضَّلْ وَزُرْنَا مَرَّةً أُخْرَى.',
-      sellerTranslation: 'Terima kasih. Silakan datang kembali.',
-      actionLabel: 'Mulai mini game kasir',
-      actionDisabled: false,
+      buyerArabic: 'تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ.',
+      buyerTranslation: 'Silakan, ini uang untuk membayar belanjaan saya.',
+      sellerArabic: enoughCash
+        ? `شُكْرًا، وَهٰذَا بَاقِي مَبْلَغِكَ ${toArabicDigits(change)} رُوبِيَّةٍ.`
+        : 'شُكْرًا، سَأَعُدُّ النُّقُودَ وَأَتَأَكَّدُ مِنَ الْمَبْلَغِ.',
+      sellerTranslation: enoughCash
+        ? `Uang diterima. Kembalian pelanggan ${formatRupiah(change)}.`
+        : `Kasir sedang menghitung uang. Total belanja ${formatRupiah(total)}.`,
+      actionLabel: cashierOpen ? 'Kasir aktif · masukkan uang pembayaran' : 'Mulai mini game kasir',
+      actionDisabled: cashierOpen,
     },
   }
   return turns[step] ?? turns.greeting
@@ -214,6 +221,7 @@ export default function App() {
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const [cashierOpen, setCashierOpen] = useState(false)
   const [scannedItems, setScannedItems] = useState([])
+  const [cashTendered, setCashTendered] = useState(0)
   const [cash, setCash] = useState(250000)
   const [revenue, setRevenue] = useState(0)
   const [profit, setProfit] = useState(0)
@@ -256,6 +264,9 @@ export default function App() {
     const product = PRODUCTS.find((item) => item.id === task.id)
     return sum + (product?.price ?? 0)
   }, 0)
+  const cashChange = Math.max(0, cashTendered - cartTotal)
+  const paymentCovered = cartTotal > 0 && cashTendered >= cartTotal
+  const cashShortfall = Math.max(0, cartTotal - cashTendered)
   const customerConversation = useMemo(() => {
     const first = customerQueue[0] ?? customer
     const second = customerQueue[1] ?? (customer && customer.id !== first?.id ? customer : null)
@@ -281,7 +292,7 @@ export default function App() {
     && cartLines.length === customer.order.length
   const nextLevelXp = level * 100
   const progress = Math.min(100, (xp / nextLevelXp) * 100)
-  const dialogue = useMemo(() => buildCustomerDialogue(customer, customerTotal, dialogueStep, orderReady), [customer, customerTotal, dialogueStep, orderReady])
+  const dialogue = useMemo(() => buildCustomerDialogue(customer, customerTotal, dialogueStep, orderReady, cashTendered, cashierOpen), [customer, customerTotal, dialogueStep, orderReady, cashTendered, cashierOpen])
 
   const notify = (message, kind = 'success') => {
     setToast(message)
@@ -353,6 +364,7 @@ export default function App() {
     }
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     setCart((current) => {
       const next = { ...current }
       if (checked) next[id] = line.qty
@@ -366,6 +378,7 @@ export default function App() {
     const requestedQty = requestedItems[id] ?? 0
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     setCart((current) => {
       const nextQty = (current[id] ?? 0) + change
       if (nextQty <= 0) {
@@ -396,6 +409,7 @@ export default function App() {
     setCart({})
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     setDialogueStep('greeting')
     notify(`${nextCustomer.name} maju dari antrean dan mulai menjalankan misi.`)
   }
@@ -431,15 +445,26 @@ export default function App() {
       notify('Scan semua item satu per satu sebelum menerima pembayaran.', 'error')
       return
     }
+    if (!paymentCovered) {
+      notify(`Uang pelanggan masih kurang ${formatRupiah(cashShortfall)}.`, 'error')
+      return
+    }
 
     const soldRevenue = cartTotal
     const soldCost = cartLines.reduce((sum, product) => sum + product.cost * product.qty, 0)
     const nextInventory = { ...inventory }
     cartLines.forEach((line) => { nextInventory[line.id] = Math.max(0, nextInventory[line.id] - line.qty) })
     setInventory(nextInventory)
-    setCash((value) => value + soldRevenue)
+    // The till receives the tender and returns change; net cash is exactly the sale total.
+    setCash((value) => value + cashTendered - cashChange)
     setRevenue((value) => value + soldRevenue)
     setProfit((value) => value + soldRevenue - soldCost)
+    if (voiceEnabled) {
+      speakArabicSequence([
+        `شُكْرًا، وَهٰذَا بَاقِي مَبْلَغِكَ ${toArabicDigits(cashChange)} رُوبِيَّةٍ.`,
+        'شُكْرًا جَزِيلًا، إِلَى اللِّقَاءِ.',
+      ])
+    }
     const nextServed = served + 1
     const nextMissionLevel = Math.min(5, 1 + Math.floor(nextServed / 2))
     const queuedProfiles = customerQueue.map((queued) => CUSTOMERS.find((profile) => profile.id === queued.id)).filter(Boolean)
@@ -453,15 +478,16 @@ export default function App() {
     if (earnedXp >= nextLevelXp) {
       setLevel((value) => value + 1)
       setXp(earnedXp - nextLevelXp)
-      notify(`Pesanan berhasil! Level naik menjadi ${level + 1}.`)
+      notify(`Pembayaran berhasil. Kembalian ${formatRupiah(cashChange)}. Level naik menjadi ${level + 1}.`)
     } else {
       setXp(earnedXp)
-      notify(`Pembayaran ${customer.name} berhasil. +35 XP. Pelanggan berikutnya segera datang.`)
+      notify(`Pembayaran ${customer.name} berhasil. Kembalian ${formatRupiah(cashChange)}. +35 XP.`)
     }
     setCart({})
     setCustomer(null)
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     setDialogueStep('greeting')
   }
 
@@ -471,6 +497,25 @@ export default function App() {
     const product = PRODUCTS.find((item) => item.id === task.id)
     notify(`Terscan: ${product?.arabic ?? ''} · ${product?.name ?? ''}`)
     if (voiceEnabled && product) speakArabicSequence([`تَمَّ مَسْحُ ${product.arabic}`])
+  }
+
+  const addTender = (amount) => {
+    if (!cashierOpen || !allScanned) {
+      notify('Selesaikan scan semua barang terlebih dahulu.', 'error')
+      return
+    }
+    const nextTender = cashTendered + amount
+    setCashTendered(nextTender)
+    if (voiceEnabled) {
+      speakArabicSequence(nextTender >= cartTotal
+        ? ['تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ.', `شُكْرًا، وَهٰذَا بَاقِي مَبْلَغِكَ ${toArabicDigits(Math.max(0, nextTender - cartTotal))} رُوبِيَّةٍ.`]
+        : ['تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ.', 'شُكْرًا، سَأَعُدُّ النُّقُودَ.'])
+    }
+  }
+
+  const resetTender = () => {
+    setCashTendered(0)
+    notify('Uang pembayaran diatur ulang.')
   }
 
   const toggleVoice = () => {
@@ -509,6 +554,7 @@ export default function App() {
     setCart({})
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     notify(`Hari ke-${day + 1} dimulai. Panggil pelanggan untuk mulai berjualan.`)
   }
 
@@ -516,6 +562,7 @@ export default function App() {
     setCart({})
     setCashierOpen(false)
     setScannedItems([])
+    setCashTendered(0)
     if (customer) setDialogueStep('shopping')
   }
 
@@ -530,7 +577,8 @@ export default function App() {
     else if (dialogueStep === 'payment') {
       setCashierOpen(true)
       setScannedItems([])
-      notify('Mini game kasir dimulai. Scan setiap buah pada daftar satu per satu.')
+      setCashTendered(0)
+      notify('Mini game kasir dimulai. Scan setiap buah, lalu pilih uang yang diserahkan pelanggan.')
     }
   }
 
@@ -541,7 +589,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V12</small>
+            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V13</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -606,6 +654,10 @@ export default function App() {
                   activeCustomerOrder={customer?.order ?? []}
                   customerOrderReady={orderReady}
                   customerDialogueStep={dialogueStep}
+                  checkoutTotal={cartTotal}
+                  scannedCount={scannedItems.length}
+                  scanCount={scanTasks.length}
+                  cashierOpen={cashierOpen}
                 />
               </SceneErrorBoundary>
               <div className="scene-overlay scene-overlay-top">
@@ -620,6 +672,20 @@ export default function App() {
                 <div className="customer-bubble customer-bubble-active">
                   <span className="bubble-avatar">{customer.name.slice(0, 1)}</span>
                   <div><b>{dialogueStep === 'price' || dialogueStep === 'payment' ? `${customer.name} berhadapan dengan penjual` : orderReady ? `${customer.name} menuju kasir` : `${customer.name} menyelesaikan misi belanja`}</b><small dir="rtl" lang="ar">{dialogue?.buyerArabic}</small></div>
+                </div>
+              )}
+              {customer && cashierOpen && (
+                <div className="cashier-conversation-overlay">
+                  <div className="cashier-overlay-turn cashier-overlay-seller">
+                    <b>الْبَائِع · PENJUAL</b>
+                    <strong dir="rtl" lang="ar">{dialogue?.sellerArabic}</strong>
+                    <small>{dialogue?.sellerTranslation}</small>
+                  </div>
+                  <div className="cashier-overlay-turn cashier-overlay-buyer">
+                    <b>الْمُشْتَرِي · {customer.name}</b>
+                    <strong dir="rtl" lang="ar">{dialogue?.buyerArabic}</strong>
+                    <small>{dialogue?.buyerTranslation}</small>
+                  </div>
                 </div>
               )}
             </div>
@@ -803,15 +869,45 @@ export default function App() {
                   {allScanned ? <p className="scanner-complete"><Check size={13} /> Semua barang berhasil dipindai. Pembayaran siap diterima.</p> : <p className="scanner-hint">Tekan tombol Scan pada setiap unit barang hingga semuanya tercentang.</p>}
                 </div>
               )}
+              {cashierOpen && allScanned && (
+                <div className="cash-payment-panel">
+                  <div className="cash-payment-heading">
+                    <div className="cash-payment-icon"><Banknote size={17} /></div>
+                    <div><b>Pembayaran pelanggan</b><small dir="rtl" lang="ar">تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ</small></div>
+                    <span className="cash-live-indicator">LIVE</span>
+                  </div>
+                  <div className="cash-payment-summary">
+                    <div><small>Total belanja</small><b>{formatRupiah(cartTotal)}</b></div>
+                    <div><small>Uang diterima</small><b>{formatRupiah(cashTendered)}</b></div>
+                    <div className={paymentCovered ? 'cash-change-ready' : ''}><small>Kembalian</small><b>{paymentCovered ? formatRupiah(cashChange) : 'Belum dihitung'}</b></div>
+                  </div>
+                  <div className="cash-denomination-label">Pilih uang yang diserahkan pembeli:</div>
+                  <div className="cash-denomination-grid">
+                    {CASH_DENOMINATIONS.map((amount) => (
+                      <button key={amount} onClick={() => addTender(amount)} disabled={paymentCovered}>
+                        <span>Rp</span><b>{amount.toLocaleString('id-ID')}</b>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="cash-payment-footer">
+                    <button onClick={resetTender} disabled={!cashTendered}><RotateCcw size={12} /> Ulangi uang</button>
+                    <span className={paymentCovered ? 'cash-covered' : 'cash-shortfall'}>
+                      {paymentCovered ? 'Uang cukup · siap dibayar' : `Kurang ${formatRupiah(cashShortfall)}`}
+                    </span>
+                  </div>
+                  {paymentCovered && <div className="cash-change-note" dir="rtl" lang="ar">الْبَاقِي: {toArabicDigits(cashChange)} رُوبِيَّةٍ</div>}
+                </div>
+              )}
               <div className="cart-total-row"><span>Total bayar</span><b>{formatRupiah(cartTotal)}</b></div>
               <div className="checkout-actions">
                 <button className="clear-cart-button" onClick={clearCart} disabled={!cartCount}><X size={14} /> Kosongkan</button>
-                <button className={`checkout-button ${allScanned ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady || dialogueStep !== 'payment' || !cashierOpen || !allScanned}><Banknote size={16} /> {allScanned ? 'Bayar & layani' : cashierOpen ? 'Scan semua item' : 'Buka mini game kasir'}</button>
+                <button className={`checkout-button ${paymentCovered ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady || dialogueStep !== 'payment' || !cashierOpen || !allScanned || !paymentCovered}><Banknote size={16} /> {paymentCovered ? 'Terima pembayaran' : allScanned ? 'Pilih uang pelanggan' : cashierOpen ? 'Scan semua item' : 'Buka mini game kasir'}</button>
               </div>
               {customer && !orderReady && <p className="checkout-note">Centang semua buah, lalu lanjutkan dialog bahasa Arab hingga pembayaran.</p>}
               {orderReady && dialogueStep !== 'payment' && <p className="checkout-note">Pesanan lengkap. Lanjutkan percakapan dengan pembeli untuk menuju kasir.</p>}
               {orderReady && dialogueStep === 'payment' && !cashierOpen && <p className="checkout-note">Pembeli sudah berhadapan dengan penjual. Mulai mini game kasir dari tombol dialog.</p>}
-              {allScanned && <p className="checkout-success-note"><Check size={12} /> Semua item sudah discan. Pembayaran siap diproses.</p>}
+              {allScanned && !paymentCovered && <p className="checkout-note">Barang sudah discan. Pilih pecahan uang sampai jumlahnya cukup untuk membayar.</p>}
+              {allScanned && paymentCovered && <p className="checkout-success-note"><Check size={12} /> Uang cukup. Berikan kembalian lalu selesaikan transaksi.</p>}
             </section>
 
             <section className="inventory-panel panel-surface">
@@ -841,7 +937,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V12 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V13 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
@@ -849,7 +945,7 @@ export default function App() {
         <div className="guide-card">
           <button className="guide-close" onClick={() => setShowGuide(false)} aria-label="Tutup panduan"><X size={14} /></button>
           <div className="guide-icon"><Sparkles size={17} /></div>
-          <div><b>Cara bermain</b><p>1. Balas salam dan permintaan pembeli dalam bahasa Arab. 2. Selesaikan price list sesuai level misi. 3. Temui pembeli di kasir, scan setiap item, lalu terima pembayaran. Pelanggan dalam antrean juga dapat bercakap-cakap satu sama lain.</p></div>
+          <div><b>Cara bermain</b><p>1. Balas salam dan permintaan pembeli dalam bahasa Arab. 2. Selesaikan price list sesuai level misi. 3. Temui pembeli di kasir, scan setiap item, pilih pecahan uang, hitung kembalian, lalu selesaikan pembayaran. Pelanggan dalam antrean juga dapat bercakap-cakap satu sama lain.</p></div>
         </div>
       )}
 
