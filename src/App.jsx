@@ -49,6 +49,66 @@ function makeCustomer(inventory) {
   }
 }
 
+function toArabicDigits(value) {
+  return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+}
+
+function buildCustomerDialogue(customer, total, step, orderReady) {
+  if (!customer) return null
+  const lines = customer.order.map((line) => PRODUCTS.find((product) => product.id === line.id)).filter(Boolean)
+  const arabicAccusative = {
+    apple: 'تُفَّاحًا', banana: 'مَوْزًا', orange: 'بُرْتُقَالًا', strawberry: 'فَرَاوِلَةً',
+    grape: 'عِنَبًا', watermelon: 'بِطِّيخًا', pineapple: 'أَنَانَاسًا', mango: 'مَانْجُو',
+    lemon: 'لَيْمُونًا', pear: 'كُمَّثْرَى',
+  }
+  const arabicItems = lines.map((product) => arabicAccusative[product.id] ?? product.arabic).join(' وَ')
+  const indonesianItems = lines.map((product) => product.name).join(', ')
+
+  const turns = {
+    greeting: {
+      buyerArabic: 'السَّلَامُ عَلَيْكُمْ',
+      buyerTranslation: 'Assalamu’alaikum. Selamat pagi.',
+      sellerArabic: 'وَعَلَيْكُمُ السَّلَامُ، أَهْلًا وَسَهْلًا!',
+      sellerTranslation: 'Waalaikumsalam, selamat datang di toko kami!',
+      actionLabel: 'Balas salam',
+      actionDisabled: false,
+    },
+    request: {
+      buyerArabic: `أُرِيدُ ${arabicItems} مِنْ فَضْلِكَ.`,
+      buyerTranslation: `Saya ingin membeli ${indonesianItems}, tolong.`,
+      sellerArabic: 'بِكُلِّ سُرُورٍ، سَأُسَاعِدُكَ فِي الْبَحْثِ عَنْهَا.',
+      sellerTranslation: 'Dengan senang hati, saya akan membantu mencarinya.',
+      actionLabel: 'Bantu pelanggan berbelanja',
+      actionDisabled: false,
+    },
+    shopping: {
+      buyerArabic: 'هَلْ تُسَاعِدُنِي فِي الْعُثُورِ عَلَى هٰذِهِ الْفَوَاكِهِ؟',
+      buyerTranslation: 'Bisakah Anda membantu saya menemukan buah-buahan ini?',
+      sellerArabic: 'تَفَضَّلْ، اخْتَرِ الْفَوَاكِهَ مِنْ قَائِمَةِ التَّسَوُّقِ.',
+      sellerTranslation: 'Silakan pilih buah sesuai daftar belanja pelanggan.',
+      actionLabel: orderReady ? 'Pesanan lengkap' : 'Pilih buah pada daftar belanja',
+      actionDisabled: !orderReady,
+    },
+    price: {
+      buyerArabic: 'كَمِ الْحِسَابُ؟',
+      buyerTranslation: 'Berapa total belanja saya?',
+      sellerArabic: `الْمَجْمُوعُ ${toArabicDigits(total)} رُوبِيَّةٍ.`,
+      sellerTranslation: `Total belanja pelanggan adalah ${formatRupiah(total)}.`,
+      actionLabel: 'Sampaikan total harga',
+      actionDisabled: false,
+    },
+    payment: {
+      buyerArabic: 'تَفَضَّلْ، هٰذَا الْمَبْلَغُ. شُكْرًا لَكَ.',
+      buyerTranslation: 'Silakan, ini pembayarannya. Terima kasih.',
+      sellerArabic: 'شُكْرًا لَكَ، تَفَضَّلْ وَزُرْنَا مَرَّةً أُخْرَى.',
+      sellerTranslation: 'Terima kasih. Silakan datang kembali.',
+      actionLabel: 'Selesaikan pembayaran',
+      actionDisabled: false,
+    },
+  }
+  return turns[step] ?? turns.greeting
+}
+
 function RevenueTrendIcon({ size = 18, strokeWidth = 2.3 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -119,6 +179,7 @@ export default function App() {
   const [toastKind, setToastKind] = useState('success')
   const [showGuide, setShowGuide] = useState(true)
   const [day, setDay] = useState(1)
+  const [dialogueStep, setDialogueStep] = useState('greeting')
 
   const products = useMemo(
     () => PRODUCTS.map((product) => ({ ...product, stock: inventory[product.id] ?? 0 })),
@@ -144,6 +205,7 @@ export default function App() {
     && cartLines.length === customer.order.length
   const nextLevelXp = level * 100
   const progress = Math.min(100, (xp / nextLevelXp) * 100)
+  const dialogue = useMemo(() => buildCustomerDialogue(customer, customerTotal, dialogueStep, orderReady), [customer, customerTotal, dialogueStep, orderReady])
 
   const notify = (message, kind = 'success') => {
     setToast(message)
@@ -157,10 +219,19 @@ export default function App() {
     if (customer || served === 0) return undefined
     const timer = window.setTimeout(() => {
       const nextCustomer = makeCustomer(inventory)
-      if (nextCustomer) setCustomer(nextCustomer)
+      if (nextCustomer) {
+        setCustomer(nextCustomer)
+        setDialogueStep('greeting')
+      }
     }, 2200)
     return () => window.clearTimeout(timer)
   }, [customer, served, inventory])
+
+  useEffect(() => {
+    if (!customer) return
+    if (orderReady && dialogueStep === 'shopping') setDialogueStep('price')
+    if (!orderReady && (dialogueStep === 'price' || dialogueStep === 'payment')) setDialogueStep('shopping')
+  }, [customer, orderReady, dialogueStep])
 
   const addToCart = (id) => {
     const product = PRODUCTS.find((item) => item.id === id)
@@ -233,6 +304,7 @@ export default function App() {
     }
     setCustomer(nextCustomer)
     setCart({})
+    setDialogueStep('greeting')
     notify(`${nextCustomer.name} datang dan berjalan menuju area buah.`)
   }
 
@@ -259,6 +331,10 @@ export default function App() {
       notify('Centang semua buah sesuai daftar belanja pelanggan.', 'error')
       return
     }
+    if (dialogueStep !== 'payment') {
+      notify('Selesaikan percakapan harga dan pembayaran terlebih dahulu.', 'error')
+      return
+    }
 
     const soldRevenue = cartTotal
     const soldCost = cartLines.reduce((sum, product) => sum + product.cost * product.qty, 0)
@@ -283,6 +359,7 @@ export default function App() {
     }
     setCart({})
     setCustomer(null)
+    setDialogueStep('greeting')
   }
 
   const nextDay = () => {
@@ -298,7 +375,21 @@ export default function App() {
     notify(`Hari ke-${day + 1} dimulai. Panggil pelanggan untuk mulai berjualan.`)
   }
 
-  const clearCart = () => setCart({})
+  const clearCart = () => {
+    setCart({})
+    if (customer) setDialogueStep('shopping')
+  }
+
+  const advanceDialogue = () => {
+    if (!customer) return
+    if (dialogueStep === 'greeting') setDialogueStep('request')
+    else if (dialogueStep === 'request') setDialogueStep('shopping')
+    else if (dialogueStep === 'shopping') {
+      if (orderReady) setDialogueStep('price')
+      else notify('Pilih semua buah yang diminta pelanggan terlebih dahulu.', 'error')
+    } else if (dialogueStep === 'price') setDialogueStep('payment')
+    else if (dialogueStep === 'payment') checkout()
+  }
 
   return (
     <div className="app-shell">
@@ -307,7 +398,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V6</small>
+            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V7</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -362,6 +453,7 @@ export default function App() {
                   activeCustomerId={customer?.id ?? null}
                   activeCustomerOrder={customer?.order ?? []}
                   customerOrderReady={orderReady}
+                  customerDialogueStep={dialogueStep}
                 />
               </SceneErrorBoundary>
               <div className="scene-overlay scene-overlay-top">
@@ -375,7 +467,7 @@ export default function App() {
               {customer && (
                 <div className="customer-bubble customer-bubble-active">
                   <span className="bubble-avatar">{customer.name.slice(0, 1)}</span>
-                  <div><b>{orderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang memilih buah`}</b><small dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ! أُرِيدُ شِرَاءَ الْفَوَاكِهِ</small></div>
+                  <div><b>{orderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang berbelanja`}</b><small dir="rtl" lang="ar">{dialogue?.buyerArabic}</small></div>
                 </div>
               )}
             </div>
@@ -398,10 +490,22 @@ export default function App() {
                     <div className="customer-details"><b>{customer.name}</b><span>Pelanggan · {customer.mood}</span></div>
                     <span className="customer-smile">☺</span>
                   </div>
-                  <div className="customer-speech">
-                    <span className="speech-label">UCAPAN PELANGGAN · BAHASA ARAB</span>
-                    <b dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ، أُرِيدُ شِرَاءَ هٰذِهِ الْفَوَاكِهِ مِنْ فَضْلِكَ.</b>
-                    <small>Assalamu'alaikum, saya ingin membeli buah-buahan ini, tolong.</small>
+                  <div className="dialogue-card">
+                    <div className="dialogue-heading"><span className="dialogue-live-dot" /> LATIHAN DIALOG · PEMBELI & PENJUAL</div>
+                    <div className="dialogue-turn dialogue-buyer">
+                      <span className="dialogue-role">PEMBELI · {customer.name}</span>
+                      <b dir="rtl" lang="ar">{dialogue?.buyerArabic}</b>
+                      <small>{dialogue?.buyerTranslation}</small>
+                    </div>
+                    <div className="dialogue-turn dialogue-seller">
+                      <span className="dialogue-role">PENJUAL · KAMU</span>
+                      <b dir="rtl" lang="ar">{dialogue?.sellerArabic}</b>
+                      <small>{dialogue?.sellerTranslation}</small>
+                    </div>
+                    <button className="dialogue-action" onClick={advanceDialogue} disabled={dialogue?.actionDisabled}>
+                      {dialogue?.actionLabel} <ChevronRight size={14} />
+                    </button>
+                    <div className="dialogue-progress"><i className={dialogueStep === 'greeting' ? 'current' : 'done'} /><i className={dialogueStep === 'request' ? 'current' : ['shopping','price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'shopping' ? 'current' : ['price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'price' ? 'current' : dialogueStep === 'payment' ? 'done' : ''} /><i className={dialogueStep === 'payment' ? 'current' : ''} /></div>
                   </div>
                   <div className="order-instruction"><Check size={13} /> Centang buah yang diminta pelanggan:</div>
                   <div className="order-list">
@@ -476,10 +580,11 @@ export default function App() {
               <div className="cart-total-row"><span>Total bayar</span><b>{formatRupiah(cartTotal)}</b></div>
               <div className="checkout-actions">
                 <button className="clear-cart-button" onClick={clearCart} disabled={!cartCount}><X size={14} /> Kosongkan</button>
-                <button className={`checkout-button ${orderReady ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady}><Banknote size={16} /> Bayar & layani</button>
+                <button className={`checkout-button ${orderReady && dialogueStep === 'payment' ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady || dialogueStep !== 'payment'}><Banknote size={16} /> {dialogueStep === 'payment' ? 'Bayar & layani' : 'Selesaikan dialog'}</button>
               </div>
-              {customer && !orderReady && <p className="checkout-note">Centang semua buah yang diminta untuk membuka kasir.</p>}
-              {orderReady && <p className="checkout-success-note"><Check size={12} /> Pesanan lengkap. Pelanggan siap membayar.</p>}
+              {customer && !orderReady && <p className="checkout-note">Centang semua buah, lalu lanjutkan dialog bahasa Arab hingga pembayaran.</p>}
+              {orderReady && dialogueStep !== 'payment' && <p className="checkout-note">Pesanan lengkap. Lanjutkan percakapan untuk menyelesaikan pembayaran.</p>}
+              {orderReady && dialogueStep === 'payment' && <p className="checkout-success-note"><Check size={12} /> Pelanggan berada di kasir. Pembayaran siap diproses.</p>}
             </section>
 
             <section className="inventory-panel panel-surface">
@@ -509,7 +614,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V6 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V7 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
@@ -517,7 +622,7 @@ export default function App() {
         <div className="guide-card">
           <button className="guide-close" onClick={() => setShowGuide(false)} aria-label="Tutup panduan"><X size={14} /></button>
           <div className="guide-icon"><Sparkles size={17} /></div>
-          <div><b>Cara bermain</b><p>1. Lihat pesanan Arab pelanggan. 2. Centang buah yang diminta. 3. Periksa total dan tekan <strong>Bayar & layani</strong>. Pelanggan berikutnya akan datang otomatis.</p></div>
+          <div><b>Cara bermain</b><p>1. Balas salam dan permintaan pelanggan dalam bahasa Arab. 2. Ikuti pelanggan yang berkeliling rak dan centang buah pesanannya. 3. Tanyakan total, konfirmasi pembayaran, lalu layani pelanggan berikutnya.</p></div>
         </div>
       )}
 

@@ -1,21 +1,20 @@
-# Fruitopia Arabic Market Simulator — V6
+# Fruitopia Arabic Market Simulator — V7
 
-Game edukasi toko buah 3D menggunakan React, Vite, Three.js, dan React Three Fiber.
+Game edukasi toko buah 3D berbasis React, Vite, Three.js, dan React Three Fiber.
 
-## Fitur V6
-- Toko buah 3D bergaya kartun dengan rak, meja kasir, lampu, dan dekorasi.
-- Sepuluh jenis buah dengan ikon visual, nama Arab berharakat, terjemahan Indonesia, harga, dan stok.
-- Nama buah dalam bahasa Arab juga tampil sebagai label pada rak 3D.
-- Empat pelanggan 3D bergerak mengelilingi toko melalui jalur berbeda.
-- Pelanggan aktif berjalan mengunjungi lorong/rak sesuai buah yang dipesan.
-- Setelah semua item pesanan dicentang, pelanggan berjalan menuju kasir.
-- Daftar belanja dengan checklist, jumlah, harga satuan, subtotal, dan total.
+## Fitur utama
+- Tata ruang toko dengan dua baris rak buah sejajar, lorong tengah yang dapat dilalui pelanggan, rak dinding, area masuk, dan kasir di bagian depan.
+- Sepuluh jenis buah dengan ikon, nama Arab berharakat, terjemahan Indonesia, harga, dan stok.
+- Nama Arab, nama Indonesia, dan harga tampil pada label rak 3D.
+- Empat karakter pelanggan bergerak mengelilingi toko.
+- Setiap pelanggan memiliki troli belanja dan keranjang tangan masing-masing.
+- Pelanggan aktif berjalan dari pintu masuk menuju rak sesuai daftar belanja, berhenti sejenak di rak, kembali ke lorong, lalu menuju kasir setelah pesanan lengkap.
+- Dialog interaktif pembeli dan penjual dalam bahasa Arab: salam, permintaan buah, bantuan berbelanja, pertanyaan harga, dan pembayaran. Setiap kalimat disertai terjemahan Indonesia.
+- Daftar belanja pelanggan dengan checklist, jumlah, harga satuan, subtotal, dan total.
 - Keranjang, pembayaran, stok, saldo, omzet, laba, XP, dan level toko.
-- Fallback visual bila WebGL tidak tersedia.
-- Ikon tren omzet dibuat sebagai SVG lokal sehingga tidak bergantung pada export `TrendingUp` dari lucide-react.
-- Penanda `BUILD V6` di header untuk memastikan deployment terbaru benar-benar tampil.
+- Penanda `BUILD V7` pada halaman untuk memastikan deployment terbaru digunakan.
 
-## Jalankan lokal
+## Jalankan secara lokal
 ```bash
 npm install
 npm run dev
@@ -34,21 +33,18 @@ npm run preview
 - Build Command: `npm run build`
 - Output Directory: `dist`
 
-## Memperbarui repository yang sudah ada
-Ekstrak ZIP, salin seluruh isi folder proyek ke root repository GitHub lama (replace file lama), lalu:
+## Memperbarui repository GitHub yang sudah ada
+1. Ekstrak ZIP.
+2. Salin seluruh isi folder proyek ke root repository GitHub lama, lalu timpa file versi sebelumnya.
+3. Jalankan:
 ```bash
 git add .
-git commit -m "Fruitopia V6: Arabic shelf labels and customer shopping routes"
+git commit -m "Fruitopia V7 Arabic shopping simulator"
 git push origin main
 ```
+4. Pastikan Vercel menggunakan commit terbaru dari branch `main`. Jika masih melihat versi lama, lakukan Redeploy tanpa build cache dan tekan `Ctrl + Shift + R` di browser.
 
-Setelah push, pastikan deployment Production Vercel menggunakan commit terbaru dari branch `main`. Jika halaman masih menampilkan error lama, periksa Deployment > Source Commit dan lakukan Redeploy dengan opsi **Use existing Build Cache** dimatikan. Setelah deployment sukses, lakukan hard refresh browser (`Ctrl + Shift + R`).
+## Catatan teknis
+Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding atau collision avoidance fisik. Karakter aktif mengikuti jalur masuk, rak yang ada dalam pesanan, lorong tengah, dan kasir. Empat pelanggan masing-masing memiliki troli dan keranjang yang mengikuti karakter saat bergerak.
 
-## Catatan
-Pelanggan menggunakan waypoint animation berbasis Three.js, bukan AI pathfinding/collision avoidance. Pergerakan terlihat mengelilingi rak dan mengikuti urutan rak dalam pesanan, tetapi bukan navigasi fisika kompleks.
-
-
-## V6 runtime fix
-Fixed a React runtime ReferenceError in the active-customer status bubble:
-`customerOrderReady` was referenced in `App.jsx` even though the local derived state is named `orderReady`.
-The GameScene prop remains `customerOrderReady={orderReady}` because that is the correct prop contract.
+Pemeriksaan yang dilakukan pada paket ini: sintaks JavaScript/JSX, konsistensi properti komponen, penanda versi, dan integritas ZIP. Build produksi Vite belum dapat dijalankan di lingkungan pembuatan karena instalasi npm mengalami timeout; jalankan `npm run build` setelah dependensi berhasil diinstal.

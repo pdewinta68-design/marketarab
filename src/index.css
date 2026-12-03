@@ -518,3 +518,109 @@ h1 span { color: #4a9a63; }
   .three-fruit-label b { font-size: 11px; }
   .three-fruit-label small { font-size: 6px; }
 }
+
+
+/* V7: Arabic buyer-seller conversation, supermarket aisles, and per-customer carts */
+.dialogue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #e5ecdf;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fbfcf7, #f7faf3);
+}
+.dialogue-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8b9a8d;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.dialogue-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #60ad70; box-shadow: 0 0 0 3px rgba(96,173,112,.13); }
+.dialogue-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 9px;
+  border: 1px solid #edf0e8;
+  border-radius: 9px;
+  background: rgba(255,255,255,.9);
+}
+.dialogue-buyer { border-left: 3px solid #e4ae69; }
+.dialogue-seller { border-left: 3px solid #64a878; }
+.dialogue-role { color: #9aa69a; font-size: 7px; font-weight: 900; letter-spacing: .7px; }
+.dialogue-turn b {
+  color: #356d4b;
+  font-family: 'Noto Naskh Arabic', serif;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.65;
+  text-align: right;
+}
+.dialogue-turn small { color: #89968a; font-size: 8px; line-height: 1.45; }
+.dialogue-action {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(110deg, #4f9867, #347b55);
+  box-shadow: 0 4px 10px rgba(53,123,82,.12);
+  font-size: 8px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.dialogue-action:hover:not(:disabled) { transform: translateY(-1px); background: #286b49; }
+.dialogue-action:disabled { color: #98a39a; background: #e9eee7; box-shadow: none; cursor: not-allowed; }
+.dialogue-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.dialogue-progress i { height: 4px; border-radius: 9px; background: #e8ede5; }
+.dialogue-progress i.done { background: #8fc49a; }
+.dialogue-progress i.current { background: #e6a553; }
+.three-customer-tag {
+  min-width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 6px;
+  border: 1px solid rgba(226,235,221,.9);
+  border-radius: 6px;
+  color: #46664d;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 2px 7px rgba(48,73,51,.12);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.three-customer-tag b { font: 900 8px 'Nunito', sans-serif; }
+.three-customer-tag small { color: #47815a; font: 700 10px 'Noto Naskh Arabic', serif; }
+.three-entrance-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(51,119,80,.92);
+  box-shadow: 0 2px 8px rgba(39,76,48,.16);
+  white-space: nowrap;
+}
+.three-entrance-sign b { font: 800 12px 'Noto Naskh Arabic', serif; }
+.three-entrance-sign small { font: 900 6px 'DM Sans', sans-serif; letter-spacing: 1px; }
+@media (max-width: 640px) {
+  .dialogue-card { padding: 8px; gap: 6px; }
+  .dialogue-turn b { font-size: 16px; }
+  .dialogue-turn small { font-size: 8px; }
+  .dialogue-action { min-height: 36px; font-size: 8px; }
+  .three-customer-tag b { font-size: 7px; }
+}
+.three-fruit-label .three-fruit-price { color: #3d8054; font-size: 6px; font-weight: 900; }

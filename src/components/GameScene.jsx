@@ -174,7 +174,7 @@ function FruitShape({ type, position = [0, 0, 0], scale = 1 }) {
   )
 }
 
-function ProductDisplay({ product, position, onSelect }) {
+function ProductDisplay({ product, position, onSelect, aisleSide = 1 }) {
   const offsets = [[-0.35, 0, -0.18], [0, 0.02, -0.22], [0.35, 0, -0.15], [-0.18, 0.03, 0.18], [0.2, 0.02, 0.2]]
   return (
     <group position={position}>
@@ -191,87 +191,141 @@ function ProductDisplay({ product, position, onSelect }) {
         <boxGeometry args={[1.65, 0.8, 1.15]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <mesh position={[0, 0.32, 0.63]}>
+      <mesh position={[0, 0.32, aisleSide * 0.63]}>
         <boxGeometry args={[0.9, 0.2, 0.035]} />
         <meshStandardMaterial color="#f8e8c8" />
       </mesh>
-      <mesh position={[0, 0.32, 0.655]}>
+      <mesh position={[0, 0.32, aisleSide * 0.655]}>
         <boxGeometry args={[0.7, 0.035, 0.012]} />
         <meshStandardMaterial color="#a56c3f" />
       </mesh>
-      <Html position={[0, 0.34, 0.74]} center distanceFactor={8} transform={false} occlude={false}>
+      <Html position={[0, 0.34, aisleSide * 0.74]} center distanceFactor={8} transform={false} occlude={false}>
         <div className="three-fruit-label" dir="auto">
           <b lang="ar" dir="rtl">{product.arabic}</b>
           <small>{product.name}</small>
+          <small className="three-fruit-price">Rp {product.price.toLocaleString('id-ID')}</small>
         </div>
       </Html>
     </group>
   )
 }
 
+// Customers circulate around the perimeter and enter the produce aisles through the front-right lane.
 const CUSTOMER_ROUTES = [
-  [[-5.25, 3.35], [-4.6, 2.45], [-2.8, 2.05], [-0.8, 2.0], [1.4, 2.05], [3.6, 2.45], [4.9, 3.25], [3.8, 4.05], [1.2, 4.15], [-1.7, 4.05], [-4.2, 3.9]],
-  [[5.25, 3.55], [4.5, 2.55], [2.5, 2.0], [0.4, 2.05], [-1.8, 2.1], [-4.2, 2.55], [-5.15, 3.5], [-3.0, 4.05], [0.0, 4.15], [3.0, 4.05]],
-  [[-1.7, 4.2], [-4.6, 3.2], [-3.3, 2.15], [-1.1, 2.0], [1.1, 2.05], [3.4, 2.25], [5.0, 3.25], [2.8, 4.1], [0.2, 4.2], [-2.0, 4.1]],
-  [[1.7, 4.2], [4.6, 2.45], [2.4, 2.0], [0.2, 2.05], [-2.0, 2.0], [-4.2, 2.4], [-5.1, 3.55], [-2.5, 4.15], [0.5, 4.2], [3.1, 4.1]],
+  [[-5.55, 4.55], [-5.55, -3.55], [5.55, -3.55], [5.55, 4.55]],
+  [[5.55, 4.55], [5.55, -3.55], [-5.55, -3.55], [-5.55, 4.55]],
+  [[-3.8, 4.55], [-5.55, 3.0], [-5.55, -3.2], [5.55, -3.2], [5.55, 4.55], [3.8, 4.55]],
+  [[3.8, 4.55], [5.55, 4.55], [5.55, -3.2], [-5.55, -3.2], [-5.55, 4.55], [-3.8, 4.55]],
 ]
 
-// Customer approach points line up with the two rows of fruit stands.
-// Customers walk through the aisles, pause at requested fruit, then head to checkout.
+// Each fruit stand has a clear approach point from the central aisle.
 const FRUIT_SHELF_POINTS = {
-  apple: [-4.6, -0.72],
-  banana: [-2.3, -0.72],
-  orange: [0, -0.72],
-  strawberry: [2.3, -0.72],
-  grape: [4.6, -0.72],
-  watermelon: [-4.6, 1.48],
-  pineapple: [-2.3, 1.48],
-  mango: [0, 1.48],
-  lemon: [2.3, 1.48],
-  pear: [4.6, 1.48],
+  apple: [-4.55, -1.18],
+  banana: [-2.275, -1.18],
+  orange: [0, -1.18],
+  strawberry: [2.275, -1.18],
+  grape: [4.55, -1.18],
+  watermelon: [-4.55, 0.08],
+  pineapple: [-2.275, 0.08],
+  mango: [0, 0.08],
+  lemon: [2.275, 0.08],
+  pear: [4.55, 0.08],
 }
-const CHECKOUT_POINT = [3.05, 3.18]
+const AISLE_CENTER = -0.55
+const CHECKOUT_POINT = [4.15, 4.35]
+const SHOP_ENTRY = [0, 4.55]
 
 function makeShoppingRoute(order = []) {
-  const stops = []
-  let previousRow = null
+  const stops = [SHOP_ENTRY, [5.55, 4.55], [5.55, AISLE_CENTER]]
   order.forEach((line) => {
     const target = FRUIT_SHELF_POINTS[line.id]
     if (!target) return
-    const row = target[1] < 0 ? 'back' : 'front'
-    if (row !== previousRow) {
-      // Go around the left end of the shelf to switch aisles instead of walking through crates.
-      if (previousRow !== null) {
-        stops.push([-5.35, previousRow === 'front' ? 1.55 : -0.78])
-      }
-      stops.push([-5.35, row === 'back' ? -0.78 : 1.55])
-      previousRow = row
-    }
-    stops.push(target)
+    // Walk from the aisle into the correct side of the shelf, pause, then return to the aisle.
+    stops.push([target[0], AISLE_CENTER], target, [target[0], AISLE_CENTER])
   })
-  return stops.length ? stops : [[0, 1.55]]
+  stops.push([5.25, AISLE_CENTER])
+  return stops
 }
 
-function Customer({ profile, route, active, index, order, checkoutReady }) {
+function ShoppingTrolley({ profile }) {
+  const metal = '#9aa9a0'
+  return (
+    <group position={[0, 0, -0.72]} rotation={[0, -0.12, 0]}>
+      {/* Four-wheel trolley frame */}
+      <mesh position={[0, 0.42, 0]} castShadow>
+        <boxGeometry args={[0.72, 0.055, 0.62]} />
+        <meshStandardMaterial color={metal} metalness={0.55} roughness={0.38} />
+      </mesh>
+      <mesh position={[0, 0.76, 0.02]} castShadow>
+        <boxGeometry args={[0.72, 0.52, 0.62]} />
+        <meshStandardMaterial color={profile.bag || '#d7a65a'} transparent opacity={0.16} roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.76, 0.02]}>
+        <boxGeometry args={[0.72, 0.52, 0.62]} />
+        <meshStandardMaterial color={metal} wireframe metalness={0.7} roughness={0.35} />
+      </mesh>
+      {[-0.33, 0.33].map((x) => [-0.25, 0.29].map((z) => (
+        <mesh key={`${x}-${z}`} position={[x, 0.1, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[0.095, 0.025, 8, 16]} />
+          <meshStandardMaterial color="#53635d" metalness={0.35} roughness={0.55} />
+        </mesh>
+      )))}
+      <mesh position={[0, 1.05, -0.38]} rotation={[0.35, 0, 0]} castShadow>
+        <boxGeometry args={[0.72, 0.045, 0.05]} />
+        <meshStandardMaterial color="#6f8177" metalness={0.45} roughness={0.4} />
+      </mesh>
+      <mesh position={[-0.32, 0.79, -0.28]} rotation={[0.25, 0, 0]}>
+        <boxGeometry args={[0.035, 0.6, 0.045]} />
+        <meshStandardMaterial color={metal} metalness={0.55} />
+      </mesh>
+      <mesh position={[0.32, 0.79, -0.28]} rotation={[0.25, 0, 0]}>
+        <boxGeometry args={[0.035, 0.6, 0.045]} />
+        <meshStandardMaterial color={metal} metalness={0.55} />
+      </mesh>
+    </group>
+  )
+}
+
+function HandBasket({ profile }) {
+  return (
+    <group position={[-0.43, 0.72, 0.18]} rotation={[0.08, 0.1, -0.12]}>
+      <mesh position={[0, -0.02, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.22, 0.25]} />
+        <meshStandardMaterial color={profile.bag || '#d7a65a'} roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 0.12, 0]}>
+        <torusGeometry args={[0.12, 0.018, 6, 16, Math.PI]} />
+        <meshStandardMaterial color="#8f6a3d" roughness={0.65} />
+      </mesh>
+    </group>
+  )
+}
+
+function Customer({ profile, route, active, index, order, checkoutReady, dialogueStep }) {
   const ref = useRef()
   const leftArm = useRef()
   const rightArm = useRef()
   const leftLeg = useRef()
   const rightLeg = useRef()
   const waypoint = useRef(0)
+  const pauseRemaining = useRef(0)
+  const pausedWaypoint = useRef(-1)
   const phase = index * 1.7
   const orderKey = order.map((line) => `${line.id}:${line.qty}`).join('|')
   const shoppingRoute = makeShoppingRoute(order)
 
   useEffect(() => {
     waypoint.current = 0
+    pauseRemaining.current = 0
+    pausedWaypoint.current = -1
   }, [active, orderKey, checkoutReady])
 
   useFrame((state, delta) => {
     const group = ref.current
     if (!group) return
 
-    const activeStops = checkoutReady ? [CHECKOUT_POINT] : shoppingRoute
+    const checkoutRoute = [[5.55, AISLE_CENTER], [5.55, 4.55], [4.15, 4.55], CHECKOUT_POINT]
+    const activeStops = checkoutReady ? checkoutRoute : shoppingRoute
     const routeStops = active ? activeStops : route
     const lastIndex = Math.max(0, routeStops.length - 1)
     const currentIndex = Math.min(waypoint.current, lastIndex)
@@ -280,17 +334,27 @@ function Customer({ profile, route, active, index, order, checkoutReady }) {
     let dz = target[1] - group.position.z
     let distance = Math.sqrt(dx * dx + dz * dz)
 
+    let waitingAtShelf = false
     if (distance < 0.18) {
-      if (active) {
-        if (waypoint.current < lastIndex) {
-          waypoint.current += 1
+      const isShelfStop = active && !checkoutReady && currentIndex >= 4 && (currentIndex - 4) % 3 === 0
+      if (isShelfStop) {
+        if (pausedWaypoint.current !== currentIndex) {
+          pausedWaypoint.current = currentIndex
+          pauseRemaining.current = 0.85
         }
-      } else {
-        waypoint.current = (waypoint.current + 1) % route.length
+        pauseRemaining.current = Math.max(0, pauseRemaining.current - delta)
+        waitingAtShelf = pauseRemaining.current > 0
+      }
+      if (!waitingAtShelf) {
+        if (active) {
+          if (waypoint.current < lastIndex) waypoint.current += 1
+        } else {
+          waypoint.current = (waypoint.current + 1) % route.length
+        }
       }
     }
 
-    const walking = distance > 0.18
+    const walking = distance > 0.18 && !waitingAtShelf
     const time = state.clock.elapsedTime * 7.5 + phase
 
     if (walking && distance > 0.0001) {
@@ -316,6 +380,14 @@ function Customer({ profile, route, active, index, order, checkoutReady }) {
           <ringGeometry args={[0.31, 0.43, 28]} />
           <meshBasicMaterial color="#e8b34f" transparent opacity={0.82} />
         </mesh>
+      )}
+      {active && (
+        <Html position={[0, 2.15, 0]} center distanceFactor={9} occlude={false}>
+          <div className="three-customer-tag">
+            <b>{profile.name}</b>
+            <small dir="rtl" lang="ar">{checkoutReady ? 'إِلَى الصُّنْدُوقِ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ'}</small>
+          </div>
+        </Html>
       )}
       {/* Torso */}
       <mesh position={[0, 0.96, 0]} castShadow>
@@ -373,22 +445,14 @@ function Customer({ profile, route, active, index, order, checkoutReady }) {
           <meshStandardMaterial color="#51473e" />
         </mesh>
       </group>
-      {/* Small shopping bag */}
-      <group position={[-0.39, 0.74, 0.02]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.22, 0.25, 0.18]} />
-          <meshStandardMaterial color={profile.bag} roughness={0.72} />
-        </mesh>
-        <mesh position={[0, 0.15, 0]}>
-          <torusGeometry args={[0.075, 0.018, 6, 12, Math.PI]} />
-          <meshStandardMaterial color="#9a7541" />
-        </mesh>
-      </group>
+      {/* Each shopper carries a hand basket and pushes an individual trolley. */}
+      <HandBasket profile={profile} />
+      <ShoppingTrolley profile={profile} />
     </group>
   )
 }
 
-function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrderReady }) {
+function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrderReady, customerDialogueStep }) {
   return (
     <group>
       {CUSTOMERS.map((profile, index) => (
@@ -400,6 +464,7 @@ function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrder
           active={activeCustomerId === profile.id}
           order={activeCustomerId === profile.id ? activeCustomerOrder : []}
           checkoutReady={activeCustomerId === profile.id && customerOrderReady}
+          dialogueStep={customerDialogueStep}
         />
       ))}
     </group>
@@ -408,7 +473,7 @@ function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrder
 
 function CheckoutCounter() {
   return (
-    <group position={[4.25, -0.45, 2.35]}>
+    <group position={[4.05, -0.45, 3.48]}>
       <RoundedBox args={[2.5, 0.78, 1.15]} radius={0.08} smoothness={4} position={[0, 0.45, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#e8b985" roughness={0.72} />
       </RoundedBox>
@@ -436,31 +501,6 @@ function CheckoutCounter() {
   )
 }
 
-function ShoppingCart() {
-  return (
-    <group position={[-5.05, -0.45, 2.65]} rotation={[0, 0.22, 0]}>
-      <mesh position={[0, 0.72, 0]} rotation={[0.12, 0, 0]} castShadow>
-        <boxGeometry args={[0.9, 0.58, 0.72]} />
-        <meshStandardMaterial color="#e9a93e" metalness={0.12} roughness={0.45} wireframe />
-      </mesh>
-      <mesh position={[0, 0.42, -0.02]} castShadow>
-        <boxGeometry args={[0.92, 0.08, 0.76]} />
-        <meshStandardMaterial color="#e9a93e" />
-      </mesh>
-      <mesh position={[0, 0.9, -0.45]} rotation={[0.18, 0, 0]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.55, 8]} />
-        <meshStandardMaterial color="#d08b31" />
-      </mesh>
-      {[-0.32, 0.32].map((x) => [-0.28, 0.28].map((z) => (
-        <mesh key={`${x}-${z}`} position={[x, 0.18, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.09, 0.09, 0.055, 14]} />
-          <meshStandardMaterial color="#4d5b55" />
-        </mesh>
-      )))}
-    </group>
-  )
-}
-
 function Plant({ position }) {
   return (
     <group position={position}>
@@ -478,10 +518,10 @@ function Plant({ position }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeCustomerOrder, customerOrderReady }) {
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeCustomerOrder, customerOrderReady, customerDialogueStep }) {
   const positions = [
-    [-4.6, -0.45, -1.65], [-2.3, -0.45, -1.65], [0, -0.45, -1.65], [2.3, -0.45, -1.65], [4.6, -0.45, -1.65],
-    [-4.6, -0.45, 0.65], [-2.3, -0.45, 0.65], [0, -0.45, 0.65], [2.3, -0.45, 0.65], [4.6, -0.45, 0.65],
+    [-4.55, -0.45, -2.05], [-2.275, -0.45, -2.05], [0, -0.45, -2.05], [2.275, -0.45, -2.05], [4.55, -0.45, -2.05],
+    [-4.55, -0.45, 1.0], [-2.275, -0.45, 1.0], [0, -0.45, 1.0], [2.275, -0.45, 1.0], [4.55, -0.45, 1.0],
   ]
   return (
     <group>
@@ -491,6 +531,23 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
         <meshStandardMaterial color="#e8dfc9" roughness={0.92} />
       </mesh>
       <gridHelper args={[12, 12, '#d5cbb7', '#d5cbb7']} position={[0, -0.455, 0]} />
+      {/* Clear walking lanes between the two produce aisles and around the store perimeter. */}
+      <RoundedBox args={[10.9, 0.025, 1.55]} radius={0.08} smoothness={3} position={[0, -0.452, -0.55]} receiveShadow>
+        <meshStandardMaterial color="#f5eedf" roughness={0.95} />
+      </RoundedBox>
+      <RoundedBox args={[10.9, 0.022, 0.72]} radius={0.06} smoothness={3} position={[0, -0.454, 2.72]} receiveShadow>
+        <meshStandardMaterial color="#f1e8d5" roughness={0.95} />
+      </RoundedBox>
+      <RoundedBox args={[10.9, 0.022, 0.55]} radius={0.06} smoothness={3} position={[0, -0.454, -3.55]} receiveShadow>
+        <meshStandardMaterial color="#f1e8d5" roughness={0.95} />
+      </RoundedBox>
+      <mesh position={[0, -0.435, 4.78]}>
+        <boxGeometry args={[2.2, 0.018, 0.12]} />
+        <meshStandardMaterial color="#d4b67f" />
+      </mesh>
+      <Html position={[0, 0.08, 4.75]} center distanceFactor={10}>
+        <div className="three-entrance-sign"><b>مَدْخَل</b><small>MASUK</small></div>
+      </Html>
       <mesh position={[0, 1.55, -5.05]} castShadow receiveShadow>
         <boxGeometry args={[12.2, 4.2, 0.25]} />
         <meshStandardMaterial color="#f5e8d0" roughness={0.9} />
@@ -535,13 +592,18 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
           <meshStandardMaterial color={i % 2 === 0 ? '#e85e50' : '#fff0d7'} roughness={0.65} />
         </mesh>
       ))}
-      {/* Produce stands */}
+      {/* Two long parallel produce rows, with a central aisle for carts and shoppers. */}
+      <RoundedBox args={[10.75, 0.12, 1.48]} radius={0.08} smoothness={3} position={[0, -0.42, -2.05]} castShadow>
+        <meshStandardMaterial color="#d8b083" roughness={0.78} />
+      </RoundedBox>
+      <RoundedBox args={[10.75, 0.12, 1.48]} radius={0.08} smoothness={3} position={[0, -0.42, 1.0]} castShadow>
+        <meshStandardMaterial color="#d8b083" roughness={0.78} />
+      </RoundedBox>
       {products.map((product, index) => (
-        <ProductDisplay key={product.id} product={product} position={positions[index]} onSelect={onSelectProduct} />
+        <ProductDisplay key={product.id} product={product} position={positions[index]} onSelect={onSelectProduct} aisleSide={index < 5 ? 1 : -1} />
       ))}
       <CheckoutCounter />
-      <ShoppingCart />
-      <CustomersWalking activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} />
+      <CustomersWalking activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
       <Plant position={[-5.35, -0.45, -3.8]} />
       <Plant position={[5.25, -0.45, -3.8]} />
       {/* Warm pendant lights */}
@@ -561,13 +623,13 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
   )
 }
 
-export default function GameScene({ products, onSelectProduct, activeCustomerId, activeCustomerOrder = [], customerOrderReady = false }) {
+export default function GameScene({ products, onSelectProduct, activeCustomerId, activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting' }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
       shadows
       dpr={[1, 1.4]}
-      camera={{ position: [10.5, 9.5, 13.5], fov: 39, near: 0.1, far: 80 }}
+      camera={{ position: [11.5, 10.5, 15.2], fov: 39, near: 0.1, far: 80 }}
       gl={{ antialias: true, alpha: false }}
       onCreated={({ gl }) => {
         gl.setClearColor('#dcebe0')
@@ -580,11 +642,11 @@ export default function GameScene({ products, onSelectProduct, activeCustomerId,
       <hemisphereLight args={['#fff4df', '#7b9278', 0.72]} />
       <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.65} color="#c7e9ff" />
-      <StoreEnvironment products={products} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} />
+      <StoreEnvironment products={products} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault
-        target={[0, 0.65, 0]}
+        target={[0, 0.62, 0.15]}
         enablePan={false}
         minDistance={11}
         maxDistance={19}

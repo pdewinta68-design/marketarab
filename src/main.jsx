@@ -38,7 +38,7 @@ class RootErrorBoundary extends React.Component {
 const rootElement = document.getElementById('root')
 if (rootElement) {
   rootElement.dataset.ready = 'true'
-  rootElement.dataset.build = 'v5'
+  rootElement.dataset.build = 'v7'
   window.clearTimeout(window.__fruitopiaBootTimer)
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
