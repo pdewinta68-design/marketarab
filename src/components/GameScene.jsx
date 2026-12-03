@@ -1,6 +1,6 @@
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { ContactShadows, OrbitControls, RoundedBox } from '@react-three/drei'
+import { ContactShadows, Html, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { CUSTOMERS } from '../data/customers.js'
 
@@ -199,18 +199,60 @@ function ProductDisplay({ product, position, onSelect }) {
         <boxGeometry args={[0.7, 0.035, 0.012]} />
         <meshStandardMaterial color="#a56c3f" />
       </mesh>
+      <Html position={[0, 0.34, 0.74]} center distanceFactor={8} transform={false} occlude={false}>
+        <div className="three-fruit-label" dir="auto">
+          <b lang="ar" dir="rtl">{product.arabic}</b>
+          <small>{product.name}</small>
+        </div>
+      </Html>
     </group>
   )
 }
 
 const CUSTOMER_ROUTES = [
-  [[-4.9, 3.45], [-4.1, 2.55], [-2.9, 2.05], [-1.2, 2.2], [0.5, 2.05], [2.2, 2.3], [4.0, 2.95], [3.5, 3.85], [1.4, 3.95], [-1.5, 3.8], [-4.0, 3.85]],
-  [[4.9, 3.65], [4.2, 2.75], [2.9, 2.05], [1.0, 2.15], [-1.0, 2.1], [-3.1, 2.45], [-4.6, 3.45], [-2.7, 3.85], [0.0, 3.75], [2.5, 3.8]],
-  [[-1.7, 4.05], [-3.8, 3.1], [-2.5, 2.05], [-0.6, 2.25], [1.4, 2.1], [3.4, 2.35], [4.6, 3.35], [2.8, 4.05], [0.4, 4.0], [-2.0, 4.0]],
-  [[1.7, 4.05], [3.7, 2.25], [2.0, 2.05], [0.0, 2.25], [-2.0, 2.05], [-4.0, 2.45], [-4.8, 3.65], [-2.5, 4.0], [0.2, 4.1], [3.0, 4.0]],
+  [[-5.25, 3.35], [-4.6, 2.45], [-2.8, 2.05], [-0.8, 2.0], [1.4, 2.05], [3.6, 2.45], [4.9, 3.25], [3.8, 4.05], [1.2, 4.15], [-1.7, 4.05], [-4.2, 3.9]],
+  [[5.25, 3.55], [4.5, 2.55], [2.5, 2.0], [0.4, 2.05], [-1.8, 2.1], [-4.2, 2.55], [-5.15, 3.5], [-3.0, 4.05], [0.0, 4.15], [3.0, 4.05]],
+  [[-1.7, 4.2], [-4.6, 3.2], [-3.3, 2.15], [-1.1, 2.0], [1.1, 2.05], [3.4, 2.25], [5.0, 3.25], [2.8, 4.1], [0.2, 4.2], [-2.0, 4.1]],
+  [[1.7, 4.2], [4.6, 2.45], [2.4, 2.0], [0.2, 2.05], [-2.0, 2.0], [-4.2, 2.4], [-5.1, 3.55], [-2.5, 4.15], [0.5, 4.2], [3.1, 4.1]],
 ]
 
-function Customer({ profile, route, active, index }) {
+// Customer approach points line up with the two rows of fruit stands.
+// Customers walk through the aisles, pause at requested fruit, then head to checkout.
+const FRUIT_SHELF_POINTS = {
+  apple: [-4.6, -0.72],
+  banana: [-2.3, -0.72],
+  orange: [0, -0.72],
+  strawberry: [2.3, -0.72],
+  grape: [4.6, -0.72],
+  watermelon: [-4.6, 1.48],
+  pineapple: [-2.3, 1.48],
+  mango: [0, 1.48],
+  lemon: [2.3, 1.48],
+  pear: [4.6, 1.48],
+}
+const CHECKOUT_POINT = [3.05, 3.18]
+
+function makeShoppingRoute(order = []) {
+  const stops = []
+  let previousRow = null
+  order.forEach((line) => {
+    const target = FRUIT_SHELF_POINTS[line.id]
+    if (!target) return
+    const row = target[1] < 0 ? 'back' : 'front'
+    if (row !== previousRow) {
+      // Go around the left end of the shelf to switch aisles instead of walking through crates.
+      if (previousRow !== null) {
+        stops.push([-5.35, previousRow === 'front' ? 1.55 : -0.78])
+      }
+      stops.push([-5.35, row === 'back' ? -0.78 : 1.55])
+      previousRow = row
+    }
+    stops.push(target)
+  })
+  return stops.length ? stops : [[0, 1.55]]
+}
+
+function Customer({ profile, route, active, index, order, checkoutReady }) {
   const ref = useRef()
   const leftArm = useRef()
   const rightArm = useRef()
@@ -218,28 +260,41 @@ function Customer({ profile, route, active, index }) {
   const rightLeg = useRef()
   const waypoint = useRef(0)
   const phase = index * 1.7
+  const orderKey = order.map((line) => `${line.id}:${line.qty}`).join('|')
+  const shoppingRoute = makeShoppingRoute(order)
+
+  useEffect(() => {
+    waypoint.current = 0
+  }, [active, orderKey, checkoutReady])
 
   useFrame((state, delta) => {
     const group = ref.current
     if (!group) return
 
-    const target = active ? [3.05, 3.18] : route[waypoint.current]
+    const activeStops = checkoutReady ? [CHECKOUT_POINT] : shoppingRoute
+    const routeStops = active ? activeStops : route
+    const lastIndex = Math.max(0, routeStops.length - 1)
+    const currentIndex = Math.min(waypoint.current, lastIndex)
+    const target = routeStops[currentIndex] ?? route[0]
     let dx = target[0] - group.position.x
     let dz = target[1] - group.position.z
     let distance = Math.sqrt(dx * dx + dz * dz)
 
-    if (!active && distance < 0.2) {
-      waypoint.current = (waypoint.current + 1) % route.length
-      dx = route[waypoint.current][0] - group.position.x
-      dz = route[waypoint.current][1] - group.position.z
-      distance = Math.sqrt(dx * dx + dz * dz)
+    if (distance < 0.18) {
+      if (active) {
+        if (waypoint.current < lastIndex) {
+          waypoint.current += 1
+        }
+      } else {
+        waypoint.current = (waypoint.current + 1) % route.length
+      }
     }
 
-    const walking = distance > (active ? 0.18 : 0.2)
+    const walking = distance > 0.18
     const time = state.clock.elapsedTime * 7.5 + phase
 
     if (walking && distance > 0.0001) {
-      const speed = active ? 0.95 : 0.48 + (index % 2) * 0.07
+      const speed = active ? 1.15 : 0.5 + (index % 2) * 0.08
       const step = Math.min(distance, speed * delta)
       group.position.x += (dx / distance) * step
       group.position.z += (dz / distance) * step
@@ -333,7 +388,7 @@ function Customer({ profile, route, active, index }) {
   )
 }
 
-function CustomersWalking({ activeCustomerId }) {
+function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrderReady }) {
   return (
     <group>
       {CUSTOMERS.map((profile, index) => (
@@ -343,6 +398,8 @@ function CustomersWalking({ activeCustomerId }) {
           route={CUSTOMER_ROUTES[index]}
           index={index}
           active={activeCustomerId === profile.id}
+          order={activeCustomerId === profile.id ? activeCustomerOrder : []}
+          checkoutReady={activeCustomerId === profile.id && customerOrderReady}
         />
       ))}
     </group>
@@ -421,7 +478,7 @@ function Plant({ position }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId }) {
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeCustomerOrder, customerOrderReady }) {
   const positions = [
     [-4.6, -0.45, -1.65], [-2.3, -0.45, -1.65], [0, -0.45, -1.65], [2.3, -0.45, -1.65], [4.6, -0.45, -1.65],
     [-4.6, -0.45, 0.65], [-2.3, -0.45, 0.65], [0, -0.45, 0.65], [2.3, -0.45, 0.65], [4.6, -0.45, 0.65],
@@ -484,7 +541,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId }) {
       ))}
       <CheckoutCounter />
       <ShoppingCart />
-      <CustomersWalking activeCustomerId={activeCustomerId} />
+      <CustomersWalking activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} />
       <Plant position={[-5.35, -0.45, -3.8]} />
       <Plant position={[5.25, -0.45, -3.8]} />
       {/* Warm pendant lights */}
@@ -504,7 +561,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId }) {
   )
 }
 
-export default function GameScene({ products, onSelectProduct, activeCustomerId }) {
+export default function GameScene({ products, onSelectProduct, activeCustomerId, activeCustomerOrder = [], customerOrderReady = false }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
@@ -523,7 +580,7 @@ export default function GameScene({ products, onSelectProduct, activeCustomerId 
       <hemisphereLight args={['#fff4df', '#7b9278', 0.72]} />
       <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.65} color="#c7e9ff" />
-      <StoreEnvironment products={products} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} />
+      <StoreEnvironment products={products} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault

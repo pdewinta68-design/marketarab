@@ -49,6 +49,15 @@ function makeCustomer(inventory) {
   }
 }
 
+function RevenueTrendIcon({ size = 18, strokeWidth = 2.3 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3 17.5 9 11.5l4 4L21 7.5" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15.5 7.5H21V13" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function StatCard({ icon: Icon, label, value, detail, tone = 'green' }) {
   return (
     <div className={`stat-card stat-${tone}`}>
@@ -298,7 +307,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR</small>
+            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V5</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -328,7 +337,7 @@ export default function App() {
 
         <section className="stats-grid" aria-label="Statistik toko">
           <StatCard icon={Wallet} label="Saldo toko" value={formatRupiah(cash)} detail="Modal + hasil penjualan" tone="green" />
-          <StatCard icon={TrendingUp} label="Omzet hari ini" value={formatRupiah(revenue)} detail={revenue > 0 ? 'Pendapatan penjualan' : 'Belum ada penjualan'} tone="orange" />
+          <StatCard icon={RevenueTrendIcon} label="Omzet hari ini" value={formatRupiah(revenue)} detail={revenue > 0 ? 'Pendapatan penjualan' : 'Belum ada penjualan'} tone="orange" />
           <StatCard icon={Users} label="Pelanggan dilayani" value={served.toString()} detail="Hari ini" tone="blue" />
           <StatCard icon={ArrowUpRight} label="Estimasi laba" value={formatRupiah(profit)} detail="Margin penjualan hari ini" tone="purple" />
         </section>
@@ -347,7 +356,13 @@ export default function App() {
             </div>
             <div className="scene-viewport">
               <SceneErrorBoundary>
-                <GameScene products={products} onSelectProduct={addToCart} activeCustomerId={customer?.id ?? null} />
+                <GameScene
+                  products={products}
+                  onSelectProduct={addToCart}
+                  activeCustomerId={customer?.id ?? null}
+                  activeCustomerOrder={customer?.order ?? []}
+                  customerOrderReady={orderReady}
+                />
               </SceneErrorBoundary>
               <div className="scene-overlay scene-overlay-top">
                 <span><Store size={14} /> FRUITOPIA MARKET</span>
@@ -360,7 +375,7 @@ export default function App() {
               {customer && (
                 <div className="customer-bubble customer-bubble-active">
                   <span className="bubble-avatar">{customer.name.slice(0, 1)}</span>
-                  <div><b>{customer.name} sedang berbelanja</b><small dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ! أُرِيدُ شِرَاءَ الْفَوَاكِهِ</small></div>
+                  <div><b>{customerOrderReady ? `${customer.name} menuju kasir` : `${customer.name} sedang memilih buah`}</b><small dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ! أُرِيدُ شِرَاءَ الْفَوَاكِهِ</small></div>
                 </div>
               )}
             </div>
@@ -494,7 +509,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V5 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 

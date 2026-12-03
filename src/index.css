@@ -479,3 +479,42 @@ h1 span { color: #4a9a63; }
   font: 800 15px 'Nunito', sans-serif;
   text-align: center;
 }
+
+
+/* V5: Arabic shelf labels rendered as readable in-scene signs */
+.three-fruit-label {
+  min-width: 82px;
+  max-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 7px 3px;
+  border: 1px solid rgba(151, 111, 64, .32);
+  border-radius: 6px;
+  color: #355d40;
+  background: rgba(255, 249, 225, .96);
+  box-shadow: 0 2px 7px rgba(75, 57, 35, .17);
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+.three-fruit-label b {
+  color: #276b47;
+  font-family: 'Noto Naskh Arabic', serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.three-fruit-label small {
+  color: #8b7657;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+@media (max-width: 640px) {
+  .three-fruit-label { min-width: 68px; padding: 3px 5px; }
+  .three-fruit-label b { font-size: 11px; }
+  .three-fruit-label small { font-size: 6px; }
+}
