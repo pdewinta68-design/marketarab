@@ -1,20 +1,24 @@
-# Fruitopia — Arabic Fruit Shop Simulator
+# Fruitopia — Arabic Fruit Market Simulator
 
-Fruitopia is a browser-based 3D fruit shop simulator and Arabic vocabulary learning game built with React, Vite, Three.js, and React Three Fiber. The store, fruit stands, cashier, shopping carts, and customer characters are generated from procedural 3D geometry.
+Fruitopia is a browser-based 3D fruit market simulator and Arabic vocabulary learning game built with React, Vite, Three.js, and React Three Fiber. It combines a low-poly fruit shop, animated customers, an Arabic shopping list, inventory, and a simulated checkout.
 
-## Features
+## What's included
 
-- 3D fruit shop with orbit camera controls (drag to rotate, scroll to zoom).
-- Four low-poly customers continuously walk around the store with animated arms and legs.
-- Calling a customer sends that character to the checkout counter while the other customers keep walking.
+- Procedural 3D fruit shop with fruit crates, shelves, cashier counter, shopping cart, lighting, and orbit camera.
+- Four low-poly customer characters continuously walk around the store with animated arms and legs.
+- A customer is waiting when the game starts. The selected customer's 3D character walks to the checkout counter.
+- After a successful checkout, the next customer arrives automatically when stock is available.
 - Ten fruits with Arabic names, Indonesian translations, emoji illustrations, stock, and Rupiah prices.
-- Each customer receives a random shopping list with different fruits and quantities.
-- Interactive Arabic shopping checklist: checking an item adds the requested quantity to the basket; unchecking removes it.
-- Click fruit displays in the 3D scene or use inventory cards to pick requested products.
-- Checkout validates the exact shopping list before completing the sale.
+- Random shopping lists containing two or three fruit types and quantities.
+- Arabic customer greeting and Arabic-first fruit names in the shopping list and inventory cards.
+- Interactive checkboxes: checking an item adds the requested quantity to the basket; unchecking removes it.
+- Click fruit displays in the 3D scene or use inventory cards to add requested products.
+- Checkout validates that the basket matches the customer's exact order.
 - Cash balance, daily revenue, estimated gross profit, customers served, and XP/level progression.
 - Inventory management and restocking in batches of five.
 - Responsive layout for desktop, tablet, and mobile.
+- Scene error boundary with a visual fallback if WebGL/3D rendering is unavailable.
+- Application error boundary and boot/loading message so the page does not silently remain blank if JavaScript fails.
 
 ## Tech stack
 
@@ -47,37 +51,34 @@ The production output is generated in `dist/`.
 
 ## Deploy to GitHub and Vercel
 
-1. Create a new empty repository on GitHub.
-2. Extract this project folder and open a terminal inside `fruitopia-simulator`.
-3. Run:
+1. Extract the project folder and open a terminal inside `fruitopia-simulator`.
+2. Push it to the existing GitHub repository:
 
    ```bash
-   git init
    git add .
-   git commit -m "Add Arabic fruit shop simulator"
-   git branch -M main
-   git remote add origin https://github.com/USERNAME/REPOSITORY.git
-   git push -u origin main
+   git commit -m "Fix Fruitopia blank screen and add Arabic shopping simulator"
+   git push origin main
    ```
 
-4. In Vercel, import the GitHub repository and keep the detected Vite settings:
+3. In Vercel, confirm the project uses:
    - Framework preset: Vite
    - Build command: `npm run build`
    - Output directory: `dist`
    - Install command: `npm install`
-5. Click **Deploy**. `vercel.json` includes a rewrite for the single-page app.
+4. Redeploy. No environment variables are required.
 
-No environment variables are required.
+`vercel.json` sets the Vite build output and SPA rewrite.
 
 ## Game loop
 
-1. Customers are already walking around the store when the game starts.
-2. Press **Panggil pelanggan** to send one of the walking customers to the checkout counter and generate a shopping list.
-3. Read each fruit's Arabic name and Indonesian translation.
-4. Check the boxes beside the requested fruits. Each checked box adds the exact requested quantity to the basket. You can also click the fruit display in the 3D store.
-5. When every item is selected, press **Bayar & layani** to complete the sale and earn revenue and XP.
-6. Use **+5** to restock products. Restocking deducts the product's wholesale cost from the shop balance.
-7. Complete the current customer before advancing to the next day.
+1. One customer is ready when the game starts; four 3D characters roam the shop.
+2. The active customer's character walks to the checkout counter.
+3. Read the customer's Arabic request and its Indonesian meaning.
+4. Check the boxes beside the requested fruits. Each checked box adds the exact requested quantity to the basket. You can also click the fruit display in the 3D store or the inventory card.
+5. When every requested item is selected, press **Bayar & layani** to complete the sale and earn revenue and XP.
+6. The next customer arrives automatically after checkout if there is enough stock.
+7. Use **+5** to restock products. Restocking deducts the product's wholesale cost from the shop balance.
+8. Complete the current customer before advancing to the next day.
 
 ## Arabic fruit vocabulary
 
@@ -107,7 +108,8 @@ fruitopia-simulator/
     ├── index.css
     ├── main.jsx
     ├── components/
-    │   └── GameScene.jsx
+    │   ├── GameScene.jsx
+    │   └── SceneErrorBoundary.jsx
     └── data/
         ├── customers.js
         └── products.js
@@ -118,4 +120,4 @@ fruitopia-simulator/
 - This is a front-end prototype. Game state is held in React state and resets when the page is refreshed.
 - Payments are simulated; there is no real payment gateway, user account, or server database.
 - Product prices, stock, and wholesale costs are demo values and can be edited in `src/data/products.js`.
-- Customer movement is client-side animation; customers roam along predefined routes in the 3D shop.
+- Customer movement is client-side animation; customers roam along predefined routes in the 3D shop. It is not physics-based AI pathfinding.

@@ -507,8 +507,9 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId }) {
 export default function GameScene({ products, onSelectProduct, activeCustomerId }) {
   return (
     <Canvas
+      fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
       shadows
-      dpr={[1, 1.6]}
+      dpr={[1, 1.4]}
       camera={{ position: [10.5, 9.5, 13.5], fov: 39, near: 0.1, far: 80 }}
       gl={{ antialias: true, alpha: false }}
       onCreated={({ gl }) => {
@@ -520,7 +521,7 @@ export default function GameScene({ products, onSelectProduct, activeCustomerId 
       <fog attach="fog" args={['#dcebe0', 18, 34]} />
       <ambientLight intensity={1.05} />
       <hemisphereLight args={['#fff4df', '#7b9278', 0.72]} />
-      <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
+      <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.65} color="#c7e9ff" />
       <StoreEnvironment products={products} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
