@@ -471,6 +471,80 @@ function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrder
   )
 }
 
+function CashierCharacter() {
+  return (
+    <group position={[4.05, -0.45, 2.55]}>
+      {/* Friendly shopkeeper standing behind the checkout counter */}
+      <mesh position={[0, 1.02, 0]} castShadow>
+        <capsuleGeometry args={[0.25, 0.62, 5, 12]} />
+        <meshStandardMaterial color="#2f815b" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 1.72, 0.02]} castShadow>
+        <sphereGeometry args={[0.255, 18, 16]} />
+        <meshStandardMaterial color="#d99b70" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 1.86, -0.025]} castShadow>
+        <sphereGeometry args={[0.255, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+        <meshStandardMaterial color="#49382f" roughness={0.9} />
+      </mesh>
+      <mesh position={[-0.09, 1.72, 0.24]}>
+        <sphereGeometry args={[0.023, 8, 8]} />
+        <meshBasicMaterial color="#302b28" />
+      </mesh>
+      <mesh position={[0.09, 1.72, 0.24]}>
+        <sphereGeometry args={[0.023, 8, 8]} />
+        <meshBasicMaterial color="#302b28" />
+      </mesh>
+      <mesh position={[0, 0.98, 0.245]}>
+        <boxGeometry args={[0.36, 0.43, 0.035]} />
+        <meshStandardMaterial color="#f0d9a8" roughness={0.85} />
+      </mesh>
+      <group position={[-0.27, 1.25, 0]} rotation={[0, 0, -0.38]}>
+        <mesh position={[0, -0.22, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 0.36, 4, 8]} />
+          <meshStandardMaterial color="#d99b70" />
+        </mesh>
+      </group>
+      <group position={[0.27, 1.25, 0]} rotation={[0, 0, 0.38]}>
+        <mesh position={[0, -0.22, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 0.36, 4, 8]} />
+          <meshStandardMaterial color="#d99b70" />
+        </mesh>
+      </group>
+      <Html position={[0, 2.22, 0]} center distanceFactor={10}>
+        <div className="three-cashier-tag"><b>الْبَائِع</b><small>PENJUAL</small></div>
+      </Html>
+    </group>
+  )
+}
+
+function FreezerDisplay({ position }) {
+  const packageColors = ['#e96a58', '#e7b64b', '#69a8c9', '#79ad73', '#d77c9b', '#e7a05b']
+  return (
+    <group position={position}>
+      <RoundedBox args={[1.55, 0.72, 1.12]} radius={0.1} smoothness={4} position={[0, 0.28, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#dce8e8" roughness={0.42} metalness={0.08} />
+      </RoundedBox>
+      <RoundedBox args={[1.48, 0.1, 1.04]} radius={0.07} smoothness={4} position={[0, 0.68, 0]} castShadow>
+        <meshStandardMaterial color="#b9dce5" transparent opacity={0.72} roughness={0.2} metalness={0.12} />
+      </RoundedBox>
+      <mesh position={[0, 0.74, 0]}>
+        <boxGeometry args={[1.22, 0.025, 0.82]} />
+        <meshStandardMaterial color="#e9f5f4" emissive="#d8f0ed" emissiveIntensity={0.12} />
+      </mesh>
+      {packageColors.map((color, index) => (
+        <RoundedBox key={index} args={[0.24, 0.22, 0.22]} radius={0.025} smoothness={2} position={[-0.48 + (index % 3) * 0.48, 0.48, -0.22 + Math.floor(index / 3) * 0.42]} castShadow>
+          <meshStandardMaterial color={color} roughness={0.48} />
+        </RoundedBox>
+      ))}
+      <mesh position={[0, -0.1, 0.58]}>
+        <boxGeometry args={[1.25, 0.12, 0.035]} />
+        <meshStandardMaterial color="#7d9b9d" />
+      </mesh>
+    </group>
+  )
+}
+
 function CheckoutCounter() {
   return (
     <group position={[4.05, -0.45, 3.48]}>
@@ -602,7 +676,11 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
       {products.map((product, index) => (
         <ProductDisplay key={product.id} product={product} position={positions[index]} onSelect={onSelectProduct} aisleSide={index < 5 ? 1 : -1} />
       ))}
+      {/* Chilled display freezers inspired by the supermarket reference image. */}
+      <FreezerDisplay position={[-4.55, -0.45, 3.05]} />
+      <FreezerDisplay position={[-2.75, -0.45, 3.05]} />
       <CheckoutCounter />
+      <CashierCharacter />
       <CustomersWalking activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
       <Plant position={[-5.35, -0.45, -3.8]} />
       <Plant position={[5.25, -0.45, -3.8]} />

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import GameScene from './components/GameScene.jsx'
 import SceneErrorBoundary from './components/SceneErrorBoundary.jsx'
+import { LandingPage, VocabularyPage } from './components/LandingPage.jsx'
 import { CUSTOMERS } from './data/customers.js'
 import { PRODUCTS, formatRupiah } from './data/products.js'
 
@@ -166,6 +167,7 @@ function ProductCard({ product, stock, cartQty, requestedQty, onAdd, onRestock, 
 }
 
 export default function App() {
+  const [screen, setScreen] = useState('landing')
   const [inventory, setInventory] = useState(INITIAL_INVENTORY)
   const [cart, setCart] = useState({})
   const [customer, setCustomer] = useState(() => makeCustomer(INITIAL_INVENTORY))
@@ -391,6 +393,9 @@ export default function App() {
     else if (dialogueStep === 'payment') checkout()
   }
 
+  if (screen === 'landing') return <LandingPage onStart={() => setScreen('game')} onVocabulary={() => setScreen('vocabulary')} />
+  if (screen === 'vocabulary') return <VocabularyPage onBack={() => setScreen('landing')} />
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -398,7 +403,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V7</small>
+            <small>ARABIC FRUIT MARKET SIMULATOR · BUILD V8</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -407,6 +412,7 @@ export default function App() {
           <span className="weather-label">☀️ Cerah · 28°C</span>
         </div>
         <div className="topbar-actions">
+          <button className="menu-home-button" onClick={() => setScreen('landing')}><Store size={15} /> MENU UTAMA</button>
           <div className="wallet-chip"><Coins size={17} /><span>{formatRupiah(cash)}</span></div>
           <button className="icon-button" aria-label="Panduan" onClick={() => setShowGuide((value) => !value)}><CircleHelp size={19} /></button>
         </div>
@@ -614,7 +620,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V7 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V8 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 

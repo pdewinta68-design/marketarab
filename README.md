@@ -1,50 +1,60 @@
-# Fruitopia Arabic Market Simulator — V7
+# Fruitopia Arabic Market Simulator — V8
 
-Game edukasi toko buah 3D berbasis React, Vite, Three.js, dan React Three Fiber.
+Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Pemain melayani pelanggan, memilih buah sesuai daftar belanja berbahasa Arab, dan menyelesaikan percakapan sampai pembayaran di kasir.
 
-## Fitur utama
-- Tata ruang toko dengan dua baris rak buah sejajar, lorong tengah yang dapat dilalui pelanggan, rak dinding, area masuk, dan kasir di bagian depan.
-- Sepuluh jenis buah dengan ikon, nama Arab berharakat, terjemahan Indonesia, harga, dan stok.
-- Nama Arab, nama Indonesia, dan harga tampil pada label rak 3D.
-- Empat karakter pelanggan bergerak mengelilingi toko.
-- Setiap pelanggan memiliki troli belanja dan keranjang tangan masing-masing.
-- Pelanggan aktif berjalan dari pintu masuk menuju rak sesuai daftar belanja, berhenti sejenak di rak, kembali ke lorong, lalu menuju kasir setelah pesanan lengkap.
-- Dialog interaktif pembeli dan penjual dalam bahasa Arab: salam, permintaan buah, bantuan berbelanja, pertanyaan harga, dan pembayaran. Setiap kalimat disertai terjemahan Indonesia.
-- Daftar belanja pelanggan dengan checklist, jumlah, harga satuan, subtotal, dan total.
-- Keranjang, pembayaran, stok, saldo, omzet, laba, XP, dan level toko.
-- Penanda `BUILD V7` pada halaman untuk memastikan deployment terbaru digunakan.
+## Fitur V8
 
-## Jalankan secara lokal
+- Landing page/menu awal dengan gambar referensi `Supermarket Sort.webp` yang disertakan di `public/supermarket-sort-landing.webp`.
+- Tombol Mulai Bermain, Pilih Mode, Kosakata Buah, dan Cara Bermain.
+- Halaman kamus 10 kosakata buah Arab dengan harakat, terjemahan Indonesia, emoji, dan harga.
+- Area supermarket 3D dengan dua baris rak buah, lorong belanja, area kasir, label Arab, dan karakter penjual.
+- Pelanggan 3D yang bergerak mengelilingi toko dan mengunjungi rak berdasarkan daftar belanja.
+- Setiap pelanggan dilengkapi keranjang tangan dan troli.
+- Dialog pembeli–penjual dalam bahasa Arab dan terjemahan Indonesia: salam, permintaan, belanja, tanya total, pembayaran, dan penutup.
+- Checklist pesanan, stok, keranjang, harga, total pembayaran, saldo, omzet, laba, XP, dan level toko.
+- Tombol Menu Utama dari area permainan.
+- Layout responsif untuk desktop dan layar ponsel.
+
+## Menjalankan secara lokal
+
+Persyaratan: Node.js 18 atau lebih baru.
+
 ```bash
 npm install
 npm run dev
 ```
 
+Buka URL lokal yang ditampilkan Vite, biasanya `http://localhost:5173`.
+
 ## Build produksi
+
 ```bash
 npm run build
 npm run preview
 ```
 
+Output produksi berada di folder `dist`.
+
 ## Deploy ke Vercel
+
 - Framework Preset: Vite
-- Root Directory: `./`
 - Install Command: `npm install`
 - Build Command: `npm run build`
 - Output Directory: `dist`
+- Root Directory: `./`
 
-## Memperbarui repository GitHub yang sudah ada
-1. Ekstrak ZIP.
-2. Salin seluruh isi folder proyek ke root repository GitHub lama, lalu timpa file versi sebelumnya.
-3. Jalankan:
-```bash
-git add .
-git commit -m "Fruitopia V7 Arabic shopping simulator"
-git push origin main
-```
-4. Pastikan Vercel menggunakan commit terbaru dari branch `main`. Jika masih melihat versi lama, lakukan Redeploy tanpa build cache dan tekan `Ctrl + Shift + R` di browser.
+`vercel.json` sudah disertakan.
+
+## Kontrol game
+
+- Drag mouse/touch pada area 3D: putar kamera.
+- Scroll/pinch: zoom.
+- Klik buah di rak atau centang daftar pelanggan: masukkan barang ke keranjang.
+- Ikuti tombol dialog untuk berpindah tahap percakapan.
+- Setelah semua pesanan lengkap, lanjutkan dialog sampai pembayaran.
 
 ## Catatan teknis
-Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding atau collision avoidance fisik. Karakter aktif mengikuti jalur masuk, rak yang ada dalam pesanan, lorong tengah, dan kasir. Empat pelanggan masing-masing memiliki troli dan keranjang yang mengikuti karakter saat bergerak.
 
-Pemeriksaan yang dilakukan pada paket ini: sintaks JavaScript/JSX, konsistensi properti komponen, penanda versi, dan integritas ZIP. Build produksi Vite belum dapat dijalankan di lingkungan pembuatan karena instalasi npm mengalami timeout; jalankan `npm run build` setelah dependensi berhasil diinstal.
+Gerakan pelanggan menggunakan waypoint animation di dalam scene Three.js. Pelanggan aktif diarahkan melewati rak sesuai daftar belanja, lalu menuju area kasir ketika pesanan lengkap. Ini bukan sistem pathfinding AI dinamis.
+
+Gambar landing page adalah gambar referensi yang diberikan pengguna dan disertakan lokal agar tidak memerlukan URL eksternal.
