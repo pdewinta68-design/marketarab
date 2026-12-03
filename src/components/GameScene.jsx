@@ -234,6 +234,7 @@ const FRUIT_SHELF_POINTS = {
 const AISLE_CENTER = 2.72
 const CHECKOUT_POINT = [4.35, 5.62]
 const SHOP_ENTRY = [0, 5.55]
+const QUEUE_POSITIONS = [[2.55, 5.1], [0.9, 5.1], [-0.75, 5.1]]
 
 function makeShoppingRoute(order = []) {
   const stops = [SHOP_ENTRY, [AISLE_CENTER, 4.75], [AISLE_CENTER, -4.45]]
@@ -254,7 +255,7 @@ function makeShoppingRoute(order = []) {
 function ShoppingTrolley({ profile }) {
   const metal = '#9aa9a0'
   return (
-    <group position={[0, 0, -0.72]} rotation={[0, -0.12, 0]}>
+    <group position={[0, 0, 0.68]} rotation={[0, 0, 0]}>
       {/* Four-wheel trolley frame */}
       <mesh position={[0, 0.42, 0]} castShadow>
         <boxGeometry args={[0.72, 0.055, 0.62]} />
@@ -292,7 +293,7 @@ function ShoppingTrolley({ profile }) {
 
 function HandBasket({ profile }) {
   return (
-    <group position={[-0.43, 0.72, 0.18]} rotation={[0.08, 0.1, -0.12]}>
+    <group position={[0.48, 0.72, 0.43]} rotation={[0.08, 0.1, -0.12]}>
       <mesh position={[0, -0.02, 0]} castShadow>
         <boxGeometry args={[0.3, 0.22, 0.25]} />
         <meshStandardMaterial color={profile.bag || '#d7a65a'} roughness={0.75} />
@@ -305,7 +306,7 @@ function HandBasket({ profile }) {
   )
 }
 
-function Customer({ profile, route, active, index, order, checkoutReady, dialogueStep }) {
+function Customer({ profile, route, active, queued, queueIndex = -1, index, order, checkoutReady, dialogueStep }) {
   const ref = useRef()
   const leftArm = useRef()
   const rightArm = useRef()
@@ -322,7 +323,7 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
     waypoint.current = 0
     pauseRemaining.current = 0
     pausedWaypoint.current = -1
-  }, [active, orderKey, checkoutReady])
+  }, [active, queued, queueIndex, orderKey, checkoutReady])
 
   useFrame((state, delta) => {
     const group = ref.current
@@ -330,7 +331,8 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
 
     const checkoutRoute = [[AISLE_CENTER, 4.75], [3.15, 5.25], CHECKOUT_POINT]
     const activeStops = checkoutReady ? checkoutRoute : shoppingRoute
-    const routeStops = active ? activeStops : route
+    const waitingSpot = QUEUE_POSITIONS[Math.max(0, Math.min(QUEUE_POSITIONS.length - 1, queueIndex))]
+    const routeStops = active ? activeStops : queued ? [waitingSpot] : route
     const lastIndex = Math.max(0, routeStops.length - 1)
     const currentIndex = Math.min(waypoint.current, lastIndex)
     const target = routeStops[currentIndex] ?? route[0]
@@ -352,7 +354,7 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
       if (!waitingAtShelf) {
         if (active) {
           if (waypoint.current < lastIndex) waypoint.current += 1
-        } else {
+        } else if (!queued) {
           waypoint.current = (waypoint.current + 1) % route.length
         }
       }
@@ -369,8 +371,9 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
       const desiredRotation = Math.atan2(dx, dz)
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, desiredRotation, 8, delta)
     }
-    if (active && checkoutReady && currentIndex >= lastIndex && distance < 0.28) {
-      group.rotation.y = THREE.MathUtils.damp(group.rotation.y, Math.PI, 8, delta)
+    if ((queued && distance < 0.24) || (active && checkoutReady && currentIndex >= lastIndex && distance < 0.28)) {
+      const desiredRotation = Math.atan2(4.35 - group.position.x, 3.55 - group.position.z)
+      group.rotation.y = THREE.MathUtils.damp(group.rotation.y, desiredRotation, 8, delta)
     }
 
     group.position.y = -0.46 + (walking ? Math.abs(Math.sin(time)) * 0.035 : 0)
@@ -388,11 +391,11 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
           <meshBasicMaterial color="#e8b34f" transparent opacity={0.82} />
         </mesh>
       )}
-      {active && (
+      {(active || queued) && (
         <Html position={[0, 2.15, 0]} center distanceFactor={9} occlude={false}>
           <div className="three-customer-tag">
             <b>{profile.name}</b>
-            <small dir="rtl" lang="ar">{checkoutReady ? 'إِلَى الصُّنْدُوقِ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ'}</small>
+            <small dir="rtl" lang="ar">{active ? checkoutReady ? 'إِلَى الصُّنْدُوقِ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ' : `الدَّوْرُ ${queueIndex + 1} · يَنْتَظِرُ`}</small>
           </div>
         </Html>
       )}
@@ -459,21 +462,26 @@ function Customer({ profile, route, active, index, order, checkoutReady, dialogu
   )
 }
 
-function CustomersWalking({ activeCustomerId, activeCustomerOrder, customerOrderReady, customerDialogueStep }) {
+function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep }) {
   return (
     <group>
-      {CUSTOMERS.map((profile, index) => (
-        <Customer
-          key={profile.id}
-          profile={profile}
-          route={CUSTOMER_ROUTES[index]}
-          index={index}
-          active={activeCustomerId === profile.id}
-          order={activeCustomerId === profile.id ? activeCustomerOrder : []}
-          checkoutReady={activeCustomerId === profile.id && customerOrderReady}
-          dialogueStep={customerDialogueStep}
-        />
-      ))}
+      {CUSTOMERS.map((profile, index) => {
+        const queueIndex = queuedCustomerIds.indexOf(profile.id)
+        return (
+          <Customer
+            key={profile.id}
+            profile={profile}
+            route={CUSTOMER_ROUTES[index]}
+            index={index}
+            active={activeCustomerId === profile.id}
+            queued={queueIndex >= 0}
+            queueIndex={queueIndex}
+            order={activeCustomerId === profile.id ? activeCustomerOrder : []}
+            checkoutReady={activeCustomerId === profile.id && customerOrderReady}
+            dialogueStep={customerDialogueStep}
+          />
+        )
+      })}
     </group>
   )
 }
@@ -854,7 +862,7 @@ function AisleHeader({ position, title, arabic, color = '#247cae' }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1' }) {
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1' }) {
   const rowZ = [-3.45, -1.75, -0.05, 1.65, 3.15]
   const productPositions = products.map((product, index) => {
     const column = index < 5 ? 0 : 1
@@ -938,7 +946,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
         </group>
       ))}
       <TrolleyParking position={[-5.55, -0.45, 4.6]} />
-      <CustomersWalking activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
+      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
 
       {/* Entrance and floor markings. */}
       <mesh position={[0, -0.435, 5.98]}><boxGeometry args={[2.65, 0.02, 0.13]} /><meshStandardMaterial color="#f5d48a" /></mesh>
@@ -960,7 +968,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, activeC
   )
 }
 
-export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting' }) {
+export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting' }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
@@ -979,7 +987,7 @@ export default function GameScene({ products, layout = 'layout1', onSelectProduc
       <hemisphereLight args={['#fff4df', '#7b9278', 0.72]} />
       <directionalLight position={[7, 12, 7]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.65} color="#c7e9ff" />
-      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
+      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault

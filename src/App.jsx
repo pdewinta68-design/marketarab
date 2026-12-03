@@ -14,6 +14,10 @@ import {
   PackagePlus,
   Plus,
   RotateCcw,
+  ScanLine,
+  MessageCircle,
+  Volume2,
+  VolumeX,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
@@ -29,23 +33,60 @@ import { PRODUCTS, formatRupiah } from './data/products.js'
 
 const INITIAL_INVENTORY = Object.fromEntries(PRODUCTS.map((product) => [product.id, product.stock]))
 
-function makeCustomer(inventory) {
+function makeCustomer(inventory, missionLevel = 1, profileOverride = null) {
   const available = PRODUCTS.filter((product) => (inventory[product.id] ?? 0) > 0)
   if (!available.length) return null
 
-  const profile = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)]
-  const count = Math.min(available.length, Math.random() > 0.55 ? 3 : 2)
+  const profile = profileOverride ?? CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)]
+  const targetCount = Math.min(4, 2 + Math.floor((missionLevel - 1) / 2))
+  const count = Math.min(available.length, targetCount)
   const chosen = [...available].sort(() => Math.random() - 0.5).slice(0, count)
 
   return {
     id: profile.id,
     name: profile.name,
     mood: profile.mood,
+    skin: profile.skin,
+    hair: profile.hair,
+    shirt: profile.shirt,
+    pants: profile.pants,
+    bag: profile.bag,
+    missionLevel,
     order: chosen.map((product) => ({
       id: product.id,
-      qty: Math.min(inventory[product.id], Math.random() > 0.78 ? 2 : 1),
+      qty: Math.min(inventory[product.id], missionLevel >= 4 && Math.random() > 0.62 ? 2 : 1),
     })),
   }
+}
+
+function createCustomerLineup(inventory) {
+  const shuffled = [...CUSTOMERS].sort(() => Math.random() - 0.5)
+  return {
+    active: makeCustomer(inventory, 1, shuffled[0]),
+    queue: shuffled.slice(1).map((profile) => makeCustomer(inventory, 1, profile)).filter(Boolean),
+  }
+}
+
+function speakArabicSequence(lines) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return false
+  const speech = window.speechSynthesis
+  speech.cancel()
+  const arabicVoices = speech.getVoices().filter((voice) => voice.lang?.toLowerCase().startsWith('ar'))
+  const queue = lines.filter(Boolean)
+  let index = 0
+  const speakNext = () => {
+    if (index >= queue.length) return
+    const speakerIndex = index % 2
+    const utterance = new window.SpeechSynthesisUtterance(queue[index++])
+    utterance.lang = arabicVoices[speakerIndex]?.lang || arabicVoices[0]?.lang || 'ar-SA'
+    if (arabicVoices.length) utterance.voice = arabicVoices[speakerIndex] ?? arabicVoices[0]
+    utterance.rate = speakerIndex === 0 ? 0.9 : 0.84
+    utterance.pitch = speakerIndex === 0 ? 1.08 : 0.92
+    utterance.onend = () => window.setTimeout(speakNext, 180)
+    speech.speak(utterance)
+  }
+  speakNext()
+  return true
 }
 
 function toArabicDigits(value) {
@@ -101,7 +142,7 @@ function buildCustomerDialogue(customer, total, step, orderReady) {
       buyerTranslation: 'Silakan, ini pembayarannya. Terima kasih.',
       sellerArabic: 'شُكْرًا لَكَ، تَفَضَّلْ وَزُرْنَا مَرَّةً أُخْرَى.',
       sellerTranslation: 'Terima kasih. Silakan datang kembali.',
-      actionLabel: 'Selesaikan pembayaran',
+      actionLabel: 'Mulai mini game kasir',
       actionDisabled: false,
     },
   }
@@ -167,7 +208,12 @@ function ProductCard({ product, stock, cartQty, requestedQty, onAdd, onRestock, 
 export default function App() {
   const [inventory, setInventory] = useState(INITIAL_INVENTORY)
   const [cart, setCart] = useState({})
-  const [customer, setCustomer] = useState(() => makeCustomer(INITIAL_INVENTORY))
+  const [initialLineup] = useState(() => createCustomerLineup(INITIAL_INVENTORY))
+  const [customer, setCustomer] = useState(initialLineup.active)
+  const [customerQueue, setCustomerQueue] = useState(initialLineup.queue)
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const [cashierOpen, setCashierOpen] = useState(false)
+  const [scannedItems, setScannedItems] = useState([])
   const [cash, setCash] = useState(250000)
   const [revenue, setRevenue] = useState(0)
   const [profit, setProfit] = useState(0)
@@ -195,6 +241,36 @@ export default function App() {
   )
   const cartTotal = cartLines.reduce((sum, product) => sum + product.price * product.qty, 0)
   const cartCount = cartLines.reduce((sum, product) => sum + product.qty, 0)
+  const missionLevel = Math.min(5, 1 + Math.floor(served / 2))
+  const scanTasks = useMemo(
+    () => (customer?.order ?? []).flatMap((line) => Array.from({ length: cart[line.id] ?? 0 }, (_, index) => ({
+      key: `${line.id}-${index + 1}`,
+      id: line.id,
+      unit: index + 1,
+      totalUnits: cart[line.id] ?? 0,
+    }))),
+    [customer, cart],
+  )
+  const allScanned = scanTasks.length > 0 && scanTasks.every((task) => scannedItems.includes(task.key))
+  const scannedTotal = scanTasks.filter((task) => scannedItems.includes(task.key)).reduce((sum, task) => {
+    const product = PRODUCTS.find((item) => item.id === task.id)
+    return sum + (product?.price ?? 0)
+  }, 0)
+  const customerConversation = useMemo(() => {
+    const first = customerQueue[0] ?? customer
+    const second = customerQueue[1] ?? (customer && customer.id !== first?.id ? customer : null)
+    if (!first || !second || first.id === second.id) return null
+    return {
+      first,
+      second,
+      lines: [
+        { speaker: first.name, arabic: 'السَّلَامُ عَلَيْكَ، هَلْ أَنْتَظِرُ مَعَكَ؟', translation: 'Halo, boleh saya menunggu bersama kamu?' },
+        { speaker: second.name, arabic: 'نَعَمْ، أَنَا أَنْتَظِرُ دَوْرِي لِشِرَاءِ الْفَوَاكِهِ.', translation: 'Tentu, saya sedang menunggu giliran untuk membeli buah.' },
+        { speaker: first.name, arabic: 'مَا الْفَاكِهَةُ الَّتِي تُرِيدُهَا؟', translation: 'Buah apa yang ingin kamu beli?' },
+        { speaker: second.name, arabic: 'أُرِيدُ التُّفَّاحَ وَالْمَوْزَ. شُكْرًا.', translation: 'Saya ingin apel dan pisang. Terima kasih.' },
+      ],
+    }
+  }, [customerQueue, customer])
   const customerTotal = customer?.order.reduce((sum, line) => {
     const product = PRODUCTS.find((item) => item.id === line.id)
     return sum + (product?.price ?? 0) * line.qty
@@ -214,18 +290,27 @@ export default function App() {
     window.__fruitopiaToastTimer = window.setTimeout(() => setToast(''), 2800)
   }
 
-  // After a successful checkout, the next customer enters automatically.
+  // The next person in the visible queue automatically moves to the shopping area.
   useEffect(() => {
     if (customer || served === 0) return undefined
     const timer = window.setTimeout(() => {
-      const nextCustomer = makeCustomer(inventory)
+      const nextCustomer = customerQueue[0] ?? makeCustomer(inventory, missionLevel)
       if (nextCustomer) {
         setCustomer(nextCustomer)
+        setCustomerQueue((current) => current.length ? current.slice(1) : current)
         setDialogueStep('greeting')
+        setCashierOpen(false)
+        setScannedItems([])
       }
-    }, 2200)
+    }, 1600)
     return () => window.clearTimeout(timer)
-  }, [customer, served, inventory])
+  }, [customer, served])
+
+  // When Arabic voice is enabled, the buyer and seller speak each turn aloud.
+  useEffect(() => {
+    if (!voiceEnabled || !customer || !dialogue) return
+    speakArabicSequence([dialogue.buyerArabic, dialogue.sellerArabic])
+  }, [voiceEnabled, customer?.id, dialogueStep])
 
   useEffect(() => {
     if (!customer) return
@@ -266,6 +351,8 @@ export default function App() {
       notify(`Stok ${product.name} belum mencukupi. Tambahkan stok terlebih dahulu.`, 'error')
       return
     }
+    setCashierOpen(false)
+    setScannedItems([])
     setCart((current) => {
       const next = { ...current }
       if (checked) next[id] = line.qty
@@ -277,6 +364,8 @@ export default function App() {
 
   const changeCartQty = (id, change) => {
     const requestedQty = requestedItems[id] ?? 0
+    setCashierOpen(false)
+    setScannedItems([])
     setCart((current) => {
       const nextQty = (current[id] ?? 0) + change
       if (nextQty <= 0) {
@@ -297,15 +386,18 @@ export default function App() {
       notify('Selesaikan pesanan pelanggan saat ini terlebih dahulu.', 'error')
       return
     }
-    const nextCustomer = makeCustomer(inventory)
+    const nextCustomer = customerQueue[0] ?? makeCustomer(inventory, missionLevel)
     if (!nextCustomer) {
       notify('Stok buah habis. Isi ulang inventaris terlebih dahulu.', 'error')
       return
     }
     setCustomer(nextCustomer)
+    setCustomerQueue((current) => current.length ? current.slice(1) : current)
     setCart({})
+    setCashierOpen(false)
+    setScannedItems([])
     setDialogueStep('greeting')
-    notify(`${nextCustomer.name} datang dan berjalan menuju area buah.`)
+    notify(`${nextCustomer.name} maju dari antrean dan mulai menjalankan misi.`)
   }
 
   const restock = (id) => {
@@ -331,22 +423,31 @@ export default function App() {
       notify('Centang semua buah sesuai daftar belanja pelanggan.', 'error')
       return
     }
-    if (dialogueStep !== 'payment') {
-      notify('Selesaikan percakapan harga dan pembayaran terlebih dahulu.', 'error')
+    if (dialogueStep !== 'payment' || !cashierOpen) {
+      notify('Buka mini game kasir terlebih dahulu.', 'error')
+      return
+    }
+    if (!allScanned) {
+      notify('Scan semua item satu per satu sebelum menerima pembayaran.', 'error')
       return
     }
 
     const soldRevenue = cartTotal
     const soldCost = cartLines.reduce((sum, product) => sum + product.cost * product.qty, 0)
-    setInventory((current) => {
-      const next = { ...current }
-      cartLines.forEach((line) => { next[line.id] = Math.max(0, next[line.id] - line.qty) })
-      return next
-    })
+    const nextInventory = { ...inventory }
+    cartLines.forEach((line) => { nextInventory[line.id] = Math.max(0, nextInventory[line.id] - line.qty) })
+    setInventory(nextInventory)
     setCash((value) => value + soldRevenue)
     setRevenue((value) => value + soldRevenue)
     setProfit((value) => value + soldRevenue - soldCost)
-    setServed((value) => value + 1)
+    const nextServed = served + 1
+    const nextMissionLevel = Math.min(5, 1 + Math.floor(nextServed / 2))
+    const queuedProfiles = customerQueue.map((queued) => CUSTOMERS.find((profile) => profile.id === queued.id)).filter(Boolean)
+    const completedProfile = CUSTOMERS.find((profile) => profile.id === customer.id)
+    const refreshedQueue = queuedProfiles.map((profile) => makeCustomer(nextInventory, nextMissionLevel, profile)).filter(Boolean)
+    if (completedProfile) refreshedQueue.push(makeCustomer(nextInventory, nextMissionLevel, completedProfile))
+    setCustomerQueue(refreshedQueue.filter(Boolean))
+    setServed(nextServed)
 
     const earnedXp = xp + 35
     if (earnedXp >= nextLevelXp) {
@@ -359,7 +460,41 @@ export default function App() {
     }
     setCart({})
     setCustomer(null)
+    setCashierOpen(false)
+    setScannedItems([])
     setDialogueStep('greeting')
+  }
+
+  const scanItem = (task) => {
+    if (scannedItems.includes(task.key)) return
+    setScannedItems((current) => [...current, task.key])
+    const product = PRODUCTS.find((item) => item.id === task.id)
+    notify(`Terscan: ${product?.arabic ?? ''} · ${product?.name ?? ''}`)
+    if (voiceEnabled && product) speakArabicSequence([`تَمَّ مَسْحُ ${product.arabic}`])
+  }
+
+  const toggleVoice = () => {
+    if (voiceEnabled) {
+      window.speechSynthesis?.cancel()
+      setVoiceEnabled(false)
+      notify('Suara dialog Arab dimatikan.')
+      return
+    }
+    if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+      notify('Browser ini belum mendukung suara otomatis. Dialog Arab tetap dapat dibaca.', 'error')
+      return
+    }
+    setVoiceEnabled(true)
+    notify('Suara dialog Arab diaktifkan. Gunakan tombol dengarkan untuk percakapan antrean.')
+  }
+
+  const playCustomerConversation = () => {
+    if (!customerConversation) {
+      notify('Belum ada dua pelanggan yang dapat bercakap-cakap.', 'error')
+      return
+    }
+    const played = speakArabicSequence(customerConversation.lines.map((line) => line.arabic))
+    if (!played) notify('Browser ini belum mendukung suara otomatis.', 'error')
   }
 
   const nextDay = () => {
@@ -372,11 +507,15 @@ export default function App() {
     setProfit(0)
     setServed(0)
     setCart({})
+    setCashierOpen(false)
+    setScannedItems([])
     notify(`Hari ke-${day + 1} dimulai. Panggil pelanggan untuk mulai berjualan.`)
   }
 
   const clearCart = () => {
     setCart({})
+    setCashierOpen(false)
+    setScannedItems([])
     if (customer) setDialogueStep('shopping')
   }
 
@@ -388,7 +527,11 @@ export default function App() {
       if (orderReady) setDialogueStep('price')
       else notify('Pilih semua buah yang diminta pelanggan terlebih dahulu.', 'error')
     } else if (dialogueStep === 'price') setDialogueStep('payment')
-    else if (dialogueStep === 'payment') checkout()
+    else if (dialogueStep === 'payment') {
+      setCashierOpen(true)
+      setScannedItems([])
+      notify('Mini game kasir dimulai. Scan setiap buah pada daftar satu per satu.')
+    }
   }
 
   return (
@@ -398,16 +541,20 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V11</small>
+            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V12</small>
           </div>
         </div>
         <div className="topbar-center">
           <span className="open-indicator"><i /> TOKO BUKA</span>
           <span className="day-label">HARI {String(day).padStart(2, '0')}</span>
-          <span className="weather-label">☀️ Cerah · 28°C</span>
+          <span className="weather-label">ANTREAN {Math.min(3, customerQueue.length) + (customer ? 1 : 0)} PELANGGAN</span>
         </div>
         <div className="topbar-actions">
           <div className="wallet-chip"><Coins size={17} /><span>{formatRupiah(cash)}</span></div>
+          <button className={`voice-toggle ${voiceEnabled ? 'voice-on' : ''}`} onClick={toggleVoice} title="Aktifkan atau matikan suara bahasa Arab">
+            {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            <span>{voiceEnabled ? 'SUARA ON' : 'SUARA ARAB'}</span>
+          </button>
           <button className="icon-button" aria-label="Panduan" onClick={() => setShowGuide((value) => !value)}><CircleHelp size={19} /></button>
         </div>
       </header>
@@ -455,6 +602,7 @@ export default function App() {
                   layout={storeLayout}
                   onSelectProduct={addToCart}
                   activeCustomerId={customer?.id ?? null}
+                  queuedCustomerIds={customerQueue.slice(0, 3).map((person) => person.id)}
                   activeCustomerOrder={customer?.order ?? []}
                   customerOrderReady={orderReady}
                   customerDialogueStep={dialogueStep}
@@ -485,7 +633,7 @@ export default function App() {
             <section className="customer-panel panel-surface">
               <div className="panel-title-row">
                 <div><div className="section-kicker">SHOPPING MISSION</div><h2>Misi belanja pelanggan</h2></div>
-                <div className={`customer-status ${customer ? 'status-waiting' : ''}`}><i /> {customer ? 'Sedang belanja' : 'Kosong'}</div>
+                <div className={`customer-status ${customer ? 'status-waiting' : ''}`}><i /> {customer ? 'Misi aktif' : 'Menunggu'}</div>
               </div>
               {customer ? (
                 <>
@@ -496,9 +644,9 @@ export default function App() {
                   </div>
                   <div className="mission-hero">
                     <div>
-                      <span className="mission-kicker">MISI AKTIF</span>
-                      <b>Selesaikan belanja sesuai price list pelanggan</b>
-                      <small>{customer.order.length} item wajib · {cartCount} item sudah masuk keranjang · total target {formatRupiah(customerTotal)}</small>
+                      <span className="mission-kicker">MISI LEVEL {missionLevel} / 5</span>
+                      <b>{missionLevel < 3 ? 'Belanja dasar: temukan buah yang diminta' : missionLevel < 5 ? 'Belanja lanjutan: perhatikan jumlah setiap buah' : 'Belanja ahli: selesaikan semua item dengan tepat'}</b>
+                      <small>{customer.order.length} jenis buah wajib · {cartCount} buah di keranjang · target {formatRupiah(customerTotal)}</small>
                     </div>
                     <div className="mission-badge">{selectedLines}/{customer.order.length}</div>
                   </div>
@@ -514,9 +662,15 @@ export default function App() {
                       <b dir="rtl" lang="ar">{dialogue?.sellerArabic}</b>
                       <small>{dialogue?.sellerTranslation}</small>
                     </div>
-                    <button className="dialogue-action" onClick={advanceDialogue} disabled={dialogue?.actionDisabled}>
-                      {dialogue?.actionLabel} <ChevronRight size={14} />
-                    </button>
+                    <div className="dialogue-actions-row">
+                      <button className="dialogue-action" onClick={advanceDialogue} disabled={dialogue?.actionDisabled || (dialogueStep === 'payment' && cashierOpen)}>
+                        {dialogueStep === 'payment' && cashierOpen ? 'Mini game kasir sedang berlangsung' : dialogue?.actionLabel} <ChevronRight size={14} />
+                      </button>
+                      <button className="dialogue-listen-button" onClick={() => {
+                        const played = speakArabicSequence([dialogue?.buyerArabic, dialogue?.sellerArabic])
+                        if (!played) notify('Browser ini belum mendukung suara otomatis.', 'error')
+                      }} title="Dengarkan dialog pembeli dan penjual"><Volume2 size={14} /></button>
+                    </div>
                     {(dialogueStep === 'price' || dialogueStep === 'payment') && <div className="checkout-face-note"><Banknote size={13} /> Pembeli dan penjual sedang berhadapan di area kasir.</div>}
                     <div className="dialogue-progress"><i className={dialogueStep === 'greeting' ? 'current' : 'done'} /><i className={dialogueStep === 'request' ? 'current' : ['shopping','price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'shopping' ? 'current' : ['price','payment'].includes(dialogueStep) ? 'done' : ''} /><i className={dialogueStep === 'price' ? 'current' : dialogueStep === 'payment' ? 'done' : ''} /><i className={dialogueStep === 'payment' ? 'current' : ''} /></div>
                   </div>
@@ -560,6 +714,38 @@ export default function App() {
                   <span>Panggil pelanggan berikutnya untuk menerima pesanan buah berbahasa Arab.</span>
                 </div>
               )}
+              <div className="queue-panel">
+                <div className="queue-heading"><b><Users size={14} /> Antrean pelanggan</b><span>{Math.min(3, customerQueue.length)} menunggu</span></div>
+                <div className="queue-list">
+                  {customerQueue.slice(0, 3).map((person, index) => (
+                    <div className="queue-person" key={`${person.id}-${index}`}>
+                      <span className="queue-number">{index + 1}</span>
+                      <span className="queue-avatar" style={{ background: person.shirt || '#6e9b78' }}>{person.name.slice(0, 1)}</span>
+                      <span className="queue-person-copy">
+                        <b>{person.name}</b>
+                        <small dir="rtl" lang="ar">{person.order.map((line) => {
+                          const item = PRODUCTS.find((product) => product.id === line.id)
+                          return item ? `${item.arabic} × ${line.qty}` : null
+                        }).filter(Boolean).join(' · ')}</small>
+                        <small>{formatRupiah(person.order.reduce((sum, line) => sum + (PRODUCTS.find((item) => item.id === line.id)?.price ?? 0) * line.qty, 0))} · Menunggu</small>
+                      </span>
+                      <span className="queue-waiting">Menunggu</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {customerConversation && (
+                <div className="customer-chat-card">
+                  <div className="queue-heading"><b><MessageCircle size={14} /> Obrolan antar pembeli</b><span>حِوَارٌ</span></div>
+                  {customerConversation.lines.map((line, index) => (
+                    <div className={`customer-chat-turn ${index % 2 ? 'customer-chat-reply' : ''}`} key={`${line.speaker}-${index}`}>
+                      <b>{line.speaker}</b><strong dir="rtl" lang="ar">{line.arabic}</strong><small>{line.translation}</small>
+                    </div>
+                  ))}
+                  <button className="listen-chat-button" onClick={playCustomerConversation}><Volume2 size={14} /> Dengarkan percakapan Arab</button>
+                  <small className="voice-support-note">Suara mengikuti ketersediaan voice Arab pada browser/perangkat.</small>
+                </div>
+              )}
               <button className="customer-button" onClick={callCustomer} disabled={Boolean(customer)}>
                 <Users size={16} /> {customer ? 'Pelanggan sedang dilayani' : 'Panggil pelanggan'} <ChevronRight size={16} />
               </button>
@@ -590,14 +776,42 @@ export default function App() {
               ) : (
                 <div className="empty-cart"><ShoppingBag size={20} /><span>Centang buah pada daftar pelanggan untuk mengisi keranjang.</span></div>
               )}
+              {cashierOpen && (
+                <div className="scanner-game">
+                  <div className="scanner-game-heading">
+                    <div className="scanner-icon"><ScanLine size={18} /></div>
+                    <div><b>Mini game kasir</b><small>Scan setiap buah satu per satu</small></div>
+                    <strong>{scannedItems.length}/{scanTasks.length}</strong>
+                  </div>
+                  <div className="scanner-progress"><i style={{ width: `${scanTasks.length ? (scannedItems.length / scanTasks.length) * 100 : 0}%` }} /></div>
+                  <div className="scanner-item-list">
+                    {scanTasks.map((task) => {
+                      const product = PRODUCTS.find((item) => item.id === task.id)
+                      const scanned = scannedItems.includes(task.key)
+                      if (!product) return null
+                      return (
+                        <div className={`scanner-item ${scanned ? 'scanner-item-done' : ''}`} key={task.key}>
+                          <span className="scanner-fruit">{product.emoji}</span>
+                          <div className="scanner-item-copy"><b dir="rtl" lang="ar">{product.arabic}</b><small>{product.name} · Unit {task.unit}/{task.totalUnits}</small></div>
+                          <strong>{formatRupiah(product.price)}</strong>
+                          <button onClick={() => scanItem(task)} disabled={scanned}><ScanLine size={13} /> {scanned ? 'Terscan' : 'Scan'}</button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <div className="scanner-total"><span>Total hasil scan</span><b>{formatRupiah(scannedTotal)}</b></div>
+                  {allScanned ? <p className="scanner-complete"><Check size={13} /> Semua barang berhasil dipindai. Pembayaran siap diterima.</p> : <p className="scanner-hint">Tekan tombol Scan pada setiap unit barang hingga semuanya tercentang.</p>}
+                </div>
+              )}
               <div className="cart-total-row"><span>Total bayar</span><b>{formatRupiah(cartTotal)}</b></div>
               <div className="checkout-actions">
                 <button className="clear-cart-button" onClick={clearCart} disabled={!cartCount}><X size={14} /> Kosongkan</button>
-                <button className={`checkout-button ${orderReady && dialogueStep === 'payment' ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady || dialogueStep !== 'payment'}><Banknote size={16} /> {dialogueStep === 'payment' ? 'Bayar & layani' : 'Selesaikan dialog'}</button>
+                <button className={`checkout-button ${allScanned ? 'checkout-ready' : ''}`} onClick={checkout} disabled={!orderReady || dialogueStep !== 'payment' || !cashierOpen || !allScanned}><Banknote size={16} /> {allScanned ? 'Bayar & layani' : cashierOpen ? 'Scan semua item' : 'Buka mini game kasir'}</button>
               </div>
               {customer && !orderReady && <p className="checkout-note">Centang semua buah, lalu lanjutkan dialog bahasa Arab hingga pembayaran.</p>}
-              {orderReady && dialogueStep !== 'payment' && <p className="checkout-note">Pesanan lengkap. Lanjutkan percakapan untuk menyelesaikan pembayaran.</p>}
-              {orderReady && dialogueStep === 'payment' && <p className="checkout-success-note"><Check size={12} /> Pelanggan berada di kasir. Pembayaran siap diproses.</p>}
+              {orderReady && dialogueStep !== 'payment' && <p className="checkout-note">Pesanan lengkap. Lanjutkan percakapan dengan pembeli untuk menuju kasir.</p>}
+              {orderReady && dialogueStep === 'payment' && !cashierOpen && <p className="checkout-note">Pembeli sudah berhadapan dengan penjual. Mulai mini game kasir dari tombol dialog.</p>}
+              {allScanned && <p className="checkout-success-note"><Check size={12} /> Semua item sudah discan. Pembayaran siap diproses.</p>}
             </section>
 
             <section className="inventory-panel panel-surface">
@@ -627,7 +841,7 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V11 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V12 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
 
@@ -635,7 +849,7 @@ export default function App() {
         <div className="guide-card">
           <button className="guide-close" onClick={() => setShowGuide(false)} aria-label="Tutup panduan"><X size={14} /></button>
           <div className="guide-icon"><Sparkles size={17} /></div>
-          <div><b>Cara bermain</b><p>1. Balas salam dan permintaan pelanggan dalam bahasa Arab. 2. Ikuti pelanggan yang berkeliling rak dan centang buah pesanannya. 3. Tanyakan total, konfirmasi pembayaran, lalu layani pelanggan berikutnya.</p></div>
+          <div><b>Cara bermain</b><p>1. Balas salam dan permintaan pembeli dalam bahasa Arab. 2. Selesaikan price list sesuai level misi. 3. Temui pembeli di kasir, scan setiap item, lalu terima pembayaran. Pelanggan dalam antrean juga dapat bercakap-cakap satu sama lain.</p></div>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-# Fruitopia Arabic Market Simulator — V10
+# Fruitopia Arabic Market Simulator — V12
 
 Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Aplikasi langsung membuka halaman permainan/dashboard toko tanpa landing page atau menu pembuka.
 
@@ -72,3 +72,14 @@ Gerakan pelanggan menggunakan waypoint animation, bukan AI pathfinding/collision
 - Face-to-face buyer–seller interaction at the checkout counter.
 - Every active customer carries a shopping mission and price list.
 - Arabic fruit vocabulary remains the core of the shopping tasks.
+
+
+## V12 updates
+- Cashier mini-game: scan every ordered unit before payment can be completed.
+- Arabic text-to-speech for buyer/seller turns and buyer-to-buyer queue conversations using the browser speech engine.
+- A visible multi-customer queue, with queued shoppers moving to positions in front of the cashier.
+- Five mission difficulty levels; the shopping list grows as the player serves more customers.
+- Each shopper's trolley and hand basket are positioned in front of the character.
+
+### Voice support
+Arabic speech uses the browser/device Web Speech API. Availability and pronunciation depend on whether an Arabic voice is installed in the user's operating system/browser. The written Arabic dialogue remains available if speech synthesis is unsupported.

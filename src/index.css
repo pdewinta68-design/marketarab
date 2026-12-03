@@ -868,3 +868,91 @@ h1 span { color: #4a9a63; }
   color: #815b22;
   background: #fff6dc;
 }
+
+
+/* V12: customer queue, spoken Arabic, scanner minigame, and mission levels */
+.voice-toggle {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #e2e9df;
+  border-radius: 10px;
+  color: #6c806f;
+  background: #fff;
+  cursor: pointer;
+  font: 900 8px 'Nunito', sans-serif;
+  letter-spacing: .55px;
+  white-space: nowrap;
+}
+.voice-toggle.voice-on { color: #fff; border-color: #2f815b; background: #2f815b; }
+.queue-panel, .customer-chat-card {
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid #e8eee5;
+  border-radius: 15px;
+  background: #fbfcf8;
+}
+.queue-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.queue-heading b { display: inline-flex; align-items: center; gap: 7px; color: #345b40; font-size: 11px; font-weight: 1000; }
+.queue-heading span { color: #8b9a8d; font-size: 9px; font-weight: 800; }
+.queue-list { display: grid; gap: 7px; }
+.queue-person { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 8px; border: 1px solid #edf0e9; border-radius: 10px; background: #fff; }
+.queue-number { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 6px; color: #7e8c7e; background: #f0f4ed; font-size: 9px; font-weight: 1000; }
+.queue-avatar { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: white; font-size: 11px; font-weight: 1000; }
+.queue-person-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.queue-person-copy b { color: #3c5743; font-size: 10px; }
+.queue-person-copy small { color: #9aa59a; font-size: 8px; }
+.queue-waiting { color: #a17b3c; font-size: 8px; font-weight: 900; white-space: nowrap; }
+.customer-chat-card { background: linear-gradient(145deg, #f5f8ee, #fffdf6); }
+.customer-chat-turn { display: grid; gap: 3px; padding: 9px 10px; margin-top: 7px; border-radius: 10px 10px 10px 3px; background: white; border: 1px solid #edf0e8; }
+.customer-chat-turn b { color: #6c956c; font-size: 9px; }
+.customer-chat-turn strong { color: #274d37; font: 800 17px 'Noto Naskh Arabic', serif; line-height: 1.55; }
+.customer-chat-turn small { color: #849186; font-size: 9px; line-height: 1.4; }
+.customer-chat-reply { margin-left: 20px; border-radius: 10px 10px 3px 10px; background: #f8fbf4; }
+.listen-chat-button { width: 100%; min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 9px; border: 1px solid #dce9d8; border-radius: 9px; color: #397c51; background: white; cursor: pointer; font: 900 9px 'Nunito', sans-serif; }
+.scanner-game { margin: 13px 0 14px; padding: 13px; border: 1px solid #dce9e0; border-radius: 15px; background: linear-gradient(145deg, #f7fbf5, #fffdf8); }
+.scanner-game-heading { display: flex; align-items: center; gap: 9px; }
+.scanner-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: #fff; background: #2f815b; }
+.scanner-game-heading div:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.scanner-game-heading b { color: #31583d; font-size: 12px; }
+.scanner-game-heading small { color: #91a091; font-size: 9px; }
+.scanner-game-heading > strong { color: #347d52; font-size: 12px; font-weight: 1000; }
+.scanner-progress { height: 6px; overflow: hidden; margin: 11px 0; border-radius: 99px; background: #e6eee3; }
+.scanner-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #60ad73, #2d8055); transition: width .2s ease; }
+.scanner-item-list { display: grid; gap: 6px; }
+.scanner-item { display: grid; grid-template-columns: 27px minmax(0,1fr) auto auto; align-items: center; gap: 7px; padding: 7px; border: 1px solid #edf0e9; border-radius: 9px; background: white; }
+.scanner-item-done { border-color: #cfe5d0; background: #f4fbf2; }
+.scanner-fruit { font-size: 19px; }
+.scanner-item-copy { min-width: 0; display: grid; gap: 1px; }
+.scanner-item-copy b { color: #356d49; font: 800 14px 'Noto Naskh Arabic', serif; }
+.scanner-item-copy small { overflow: hidden; color: #8c988c; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.scanner-item > strong { color: #5c765f; font-size: 9px; white-space: nowrap; }
+.scanner-item button { min-width: 63px; min-height: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 7px; border: 0; border-radius: 7px; color: white; background: #348457; cursor: pointer; font: 900 8px 'Nunito', sans-serif; }
+.scanner-item button:disabled { color: #4c8858; background: #e3f2df; cursor: default; }
+.scanner-total { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; padding-top: 10px; border-top: 1px dashed #d9e4d6; color: #78887a; font-size: 10px; }
+.scanner-total b { color: #2f754b; font-size: 13px; }
+.scanner-complete, .scanner-hint { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 9px; line-height: 1.45; }
+.scanner-complete { color: #368051; font-weight: 900; }
+.scanner-hint { color: #9a895e; }
+@media (max-width: 900px) {
+  .voice-toggle { min-height: 30px; padding: 0 8px; font-size: 7px; }
+  .queue-waiting { display: none; }
+}
+@media (max-width: 640px) {
+  .voice-toggle { width: 31px; min-width: 31px; padding: 0; }
+  .voice-toggle span { display: none; }
+  .scanner-item { grid-template-columns: 22px minmax(0,1fr) auto; }
+  .scanner-item > strong { display: none; }
+  .customer-chat-turn strong { font-size: 15px; }
+  .mission-hero { padding: 11px; }
+  .mission-badge { min-width: 44px; height: 44px; }
+}
+
+.dialogue-actions-row { display: grid; grid-template-columns: minmax(0,1fr) 36px; gap: 7px; align-items: stretch; }
+.dialogue-actions-row .dialogue-action { width: 100%; }
+.dialogue-listen-button { display: grid; place-items: center; border: 1px solid #dce9d8; border-radius: 9px; color: #3d8355; background: #fff; cursor: pointer; }
+.dialogue-listen-button:hover { color: white; background: #3d8355; }
+.voice-support-note { display: block; margin-top: 7px; color: #a0aa9e; font-size: 8px; line-height: 1.4; }
