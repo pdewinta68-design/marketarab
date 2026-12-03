@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Html, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -174,7 +174,7 @@ function FruitShape({ type, position = [0, 0, 0], scale = 1 }) {
   )
 }
 
-function ProductDisplay({ product, position, onSelect, rotationY = 0, scale = 1 }) {
+function ProductDisplay({ product, position, onSelect, pickedQty = 0, rotationY = 0, scale = 1 }) {
   const fruitOffsets = [
     [-0.48, 0.98, -0.22], [-0.16, 1.02, -0.25], [0.18, 0.99, -0.2],
     [0.48, 1.0, -0.18], [-0.3, 1.0, 0.2], [0.12, 1.0, 0.2], [0.43, 1.0, 0.2],
@@ -218,7 +218,7 @@ function ProductDisplay({ product, position, onSelect, rotationY = 0, scale = 1 
           <meshStandardMaterial color={index % 2 ? '#f4e9d8' : '#d65d50'} roughness={0.88} />
         </mesh>
       ))}
-      {fruitOffsets.map((offset, index) => (
+      {fruitOffsets.slice(0, Math.max(0, fruitOffsets.length - pickedQty)).map((offset, index) => (
         <FruitShape key={index} type={product.type} position={offset} scale={product.type === 'watermelon' ? 0.64 : 0.59} />
       ))}
       <mesh position={[0, 0.92, 0]} onClick={(event) => { event.stopPropagation(); onSelect(product.id) }} onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = 'auto' }}>
@@ -272,8 +272,9 @@ function makeShoppingRoute(order = []) {
   return stops
 }
 
-function ShoppingTrolley({ profile }) {
+function ShoppingTrolley({ profile, items = [] }) {
   const metal = '#9aa9a0'
+  const cargo = items.flatMap((item) => Array.from({ length: item.qty || 1 }, () => item)).slice(0, 10)
   return (
     <group position={[0, 0, 0.68]} rotation={[0, 0, 0]}>
       {/* Four-wheel trolley frame */}
@@ -289,6 +290,14 @@ function ShoppingTrolley({ profile }) {
         <boxGeometry args={[0.72, 0.52, 0.62]} />
         <meshStandardMaterial color={metal} wireframe metalness={0.7} roughness={0.35} />
       </mesh>
+      {cargo.map((item, index) => (
+        <FruitShape
+          key={`${item.id}-${index}`}
+          type={item.type}
+          position={[-0.22 + (index % 3) * 0.22, 0.91 + Math.floor(index / 3) * 0.055, -0.17 + Math.floor(index / 3) * 0.19]}
+          scale={0.34}
+        />
+      ))}
       {[-0.33, 0.33].map((x) => [-0.25, 0.29].map((z) => (
         <mesh key={`${x}-${z}`} position={[x, 0.1, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <torusGeometry args={[0.095, 0.025, 8, 16]} />
@@ -326,8 +335,10 @@ function HandBasket({ profile }) {
   )
 }
 
-function Customer({ profile, route, active, queued, queueIndex = -1, index, order, checkoutReady, dialogueStep }) {
+function Customer({ profile, route, active, queued, queueIndex = -1, index, order, checkoutReady, dialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct }) {
   const ref = useRef()
+  const [picking, setPicking] = useState(false)
+  const pickingRef = useRef(false)
   const leftArm = useRef()
   const rightArm = useRef()
   const leftLeg = useRef()
@@ -335,6 +346,8 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
   const waypoint = useRef(0)
   const pauseRemaining = useRef(0)
   const pausedWaypoint = useRef(-1)
+  const autoPickWaypoint = useRef(-1)
+  const autoPickElapsed = useRef(0)
   const phase = index * 1.7
   const orderKey = order.map((line) => `${line.id}:${line.qty}`).join('|')
   const shoppingRoute = makeShoppingRoute(order)
@@ -343,14 +356,20 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
     waypoint.current = 0
     pauseRemaining.current = 0
     pausedWaypoint.current = -1
-  }, [active, queued, queueIndex, orderKey, checkoutReady])
+    autoPickWaypoint.current = -1
+    autoPickElapsed.current = 0
+  }, [active, queued, queueIndex, orderKey, checkoutReady, dialogueStep])
 
   useFrame((state, delta) => {
     const group = ref.current
     if (!group) return
 
     const checkoutRoute = [[AISLE_CENTER, 4.45], [0, 5.05], CHECKOUT_POINT]
-    const activeStops = checkoutReady ? checkoutRoute : shoppingRoute
+    const activeStops = checkoutReady
+      ? checkoutRoute
+      : active && dialogueStep !== 'shopping'
+        ? [SHOP_ENTRY]
+        : shoppingRoute
     const waitingSpot = QUEUE_POSITIONS[Math.max(0, Math.min(QUEUE_POSITIONS.length - 1, queueIndex))]
     const routeStops = active ? activeStops : queued ? [waitingSpot] : route
     const lastIndex = Math.max(0, routeStops.length - 1)
@@ -361,15 +380,38 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
     let distance = Math.sqrt(dx * dx + dz * dz)
 
     let waitingAtShelf = false
+    let pickingAtShelf = false
     if (distance < 0.18) {
-      const isShelfStop = active && !checkoutReady && Object.values(FRUIT_SHELF_POINTS).some(([sx, sz]) => Math.hypot(sx - target[0], sz - target[1]) < 0.08)
+      const shelfEntry = active && !checkoutReady
+        ? Object.entries(FRUIT_SHELF_POINTS).find(([, [sx, sz]]) => Math.hypot(sx - target[0], sz - target[1]) < 0.08)
+        : null
+      const isShelfStop = Boolean(shelfEntry)
       if (isShelfStop) {
-        if (pausedWaypoint.current !== currentIndex) {
-          pausedWaypoint.current = currentIndex
-          pauseRemaining.current = 1.65
+        const shelfProductId = shelfEntry[0]
+        const itemPicked = pickedItemIds.includes(shelfProductId)
+        if (!itemPicked) {
+          // Shopper pauses, reaches for the requested fruit, and picks it automatically.
+          waitingAtShelf = true
+          pickingAtShelf = true
+          pausedWaypoint.current = -1
+          pauseRemaining.current = 0
+          if (autoPickWaypoint.current !== currentIndex) {
+            autoPickElapsed.current += delta
+            if (autoPickElapsed.current >= 1.25) {
+              autoPickWaypoint.current = currentIndex
+              autoPickElapsed.current = 0
+              onAutoPickProduct?.(shelfProductId)
+            }
+          }
+        } else {
+          autoPickElapsed.current = 0
+          if (pausedWaypoint.current !== currentIndex) {
+            pausedWaypoint.current = currentIndex
+            pauseRemaining.current = 0.72
+          }
+          pauseRemaining.current = Math.max(0, pauseRemaining.current - delta)
+          waitingAtShelf = pauseRemaining.current > 0
         }
-        pauseRemaining.current = Math.max(0, pauseRemaining.current - delta)
-        waitingAtShelf = pauseRemaining.current > 0
       }
       if (!waitingAtShelf) {
         if (active) {
@@ -380,6 +422,10 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
       }
     }
 
+    if (pickingRef.current !== pickingAtShelf) {
+      pickingRef.current = pickingAtShelf
+      setPicking(pickingAtShelf)
+    }
     const walking = distance > 0.18 && !waitingAtShelf
     const time = state.clock.elapsedTime * 7.5 + phase
 
@@ -397,8 +443,8 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
     }
 
     group.position.y = -0.46 + (walking ? Math.abs(Math.sin(time)) * 0.035 : 0)
-    if (leftArm.current) leftArm.current.rotation.x = walking ? Math.sin(time) * 0.42 : 0.04
-    if (rightArm.current) rightArm.current.rotation.x = walking ? -Math.sin(time) * 0.42 : -0.04
+    if (leftArm.current) leftArm.current.rotation.x = pickingAtShelf ? -0.34 + Math.sin(time * 0.7) * 0.08 : walking ? Math.sin(time) * 0.42 : 0.04
+    if (rightArm.current) rightArm.current.rotation.x = pickingAtShelf ? -1.18 + Math.sin(time * 1.25) * 0.14 : walking ? -Math.sin(time) * 0.42 : -0.04
     if (leftLeg.current) leftLeg.current.rotation.x = walking ? -Math.sin(time) * 0.38 : 0
     if (rightLeg.current) rightLeg.current.rotation.x = walking ? Math.sin(time) * 0.38 : 0
   })
@@ -415,7 +461,7 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
         <Html position={[0, 2.15, 0]} center distanceFactor={9} occlude={false}>
           <div className="three-customer-tag">
             <b>{profile.name}</b>
-            <small dir="rtl" lang="ar">{active ? checkoutReady ? 'إِلَى الصُّنْدُوقِ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ' : `الدَّوْرُ ${queueIndex + 1} · يَنْتَظِرُ`}</small>
+            <small dir="rtl" lang="ar">{active ? checkoutReady ? 'إِلَى الصُّنْدُوقِ' : picking ? 'يَأْخُذُ الْفَاكِهَةَ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ' : `الدَّوْرُ ${queueIndex + 1} · يَنْتَظِرُ`}</small>
           </div>
         </Html>
       )}
@@ -477,12 +523,12 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
       </group>
       {/* Each shopper carries a hand basket and pushes an individual trolley. */}
       <HandBasket profile={profile} />
-      <ShoppingTrolley profile={profile} />
+      <ShoppingTrolley profile={profile} items={active ? cartItems : []} />
     </group>
   )
 }
 
-function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep }) {
+function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct }) {
   return (
     <group>
       {CUSTOMERS.map((profile, index) => {
@@ -499,6 +545,9 @@ function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCust
             order={activeCustomerId === profile.id ? activeCustomerOrder : []}
             checkoutReady={activeCustomerId === profile.id && customerOrderReady}
             dialogueStep={customerDialogueStep}
+            pickedItemIds={activeCustomerId === profile.id ? pickedItemIds : []}
+            cartItems={activeCustomerId === profile.id ? cartItems : []}
+            onAutoPickProduct={activeCustomerId === profile.id ? onAutoPickProduct : undefined}
           />
         )
       })}
@@ -950,7 +999,7 @@ function MarketBackShelf({ position }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false }) {
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct }) {
   const rowZ = [-3.55, -1.78, 0, 1.78, 3.5]
   const productPositions = products.map((product, index) => {
     const side = index < 5 ? -4.78 : 4.78
@@ -997,7 +1046,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedC
 
       {/* Ten wooden fruit crates arranged as two market-stall rows. */}
       {products.map((product, index) => (
-        <ProductDisplay key={product.id} product={product} position={productPositions[index]} onSelect={onSelectProduct} rotationY={index < 5 ? 0 : Math.PI} scale={0.9} />
+        <ProductDisplay key={product.id} product={product} position={productPositions[index]} onSelect={onSelectProduct} pickedQty={pickedItems[product.id] ?? 0} rotationY={index < 5 ? 0 : Math.PI} scale={0.9} />
       ))}
       <MarketScale position={[-5.85, -0.45, -4.72]} />
       <MarketScale position={[5.85, -0.45, -4.72]} />
@@ -1015,7 +1064,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedC
       <CheckoutCounter position={[0, -0.45, 4.35]} total={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} />
       <CashierCharacter position={[0, -0.45, 3.2]} showInteraction={Boolean(activeCustomerId) && ['price', 'payment'].includes(customerDialogueStep)} customerName={CUSTOMERS.find((c) => c.id === activeCustomerId)?.name ?? 'Pelanggan'} />
       <TrolleyParking position={[-5.7, -0.45, 4.35]} />
-      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} />
+      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} pickedItemIds={Object.keys(pickedItems).filter((id) => (pickedItems[id] ?? 0) > 0)} cartItems={cartItems} onAutoPickProduct={onAutoPickProduct} />
       {/* Soft warm market lighting. */}
       {[-4.2, -1.4, 1.4, 4.2].map((x, index) => (
         <group key={index} position={[x, 4.35, -0.45]}>
@@ -1027,7 +1076,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedC
   )
 }
 
-export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false }) {
+export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
@@ -1046,7 +1095,7 @@ export default function GameScene({ products, layout = 'layout1', onSelectProduc
       <hemisphereLight args={['#fff3e3', '#82916d', 0.72]} />
       <directionalLight position={[7, 12, 7]} intensity={2.0} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.62} color="#ffe2cf" />
-      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} checkoutTotal={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} />
+      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} checkoutTotal={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} cartItems={cartItems} pickedItems={pickedItems} onAutoPickProduct={onAutoPickProduct} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault

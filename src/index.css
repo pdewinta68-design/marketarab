@@ -1236,3 +1236,15 @@ h1 span { color: #4a9a63; }
   .slide-controls { padding: 8px; }
   .slide-controls > button { padding: 7px 8px; font-size: 8px; }
 }
+
+
+/* V15: visible picking status and shelf-to-trolley feedback */
+.order-picked-status {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 84px; padding: 7px 9px; border-radius: 999px;
+  color: #8b7653; background: #f7f0e3; font-size: 10px; font-weight: 800;
+  white-space: nowrap;
+}
+.order-picked-status.is-picked { color: #24734f; background: #e4f4e8; }
+.three-customer-tag small { display: block; }
+.three-customer-tag:has(small) { transition: transform .2s ease, box-shadow .2s ease; }

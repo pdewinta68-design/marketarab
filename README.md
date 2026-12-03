@@ -1,4 +1,4 @@
-# Fruitopia Arabic Market Simulator — V14
+# Fruitopia Arabic Market Simulator — V15
 
 Game edukasi supermarket buah 3D berbasis React, Vite, Three.js, dan React Three Fiber. Aplikasi langsung membuka halaman permainan/dashboard toko tanpa landing page atau menu pembuka.
 
@@ -100,9 +100,9 @@ Arabic speech uses the browser/device Web Speech API. Availability and pronuncia
 5. When the amount is sufficient, accept payment; the app calculates and returns change before the next customer is served.
 
 
-## V14 — Multi-page slide learning journey
+## V15 — Multi-page slide learning journey
 
-V14 adds a five-step slide navigation flow:
+V15 adds a five-step slide navigation flow:
 
 1. **Misi pelanggan** — customer briefing, illustrated shopping references, Arabic dialogue and the customer's shopping checklist.
 2. **Toko 3D** — explore the 3D store and select the requested fruits.
@@ -112,7 +112,7 @@ V14 adds a five-step slide navigation flow:
 
 The supplied shopper and shopping-list illustrations are included in `public/` as `shopper-reference.webp` and `family-shopping-list.webp`. The two uploaded videos informed the interaction pattern (tap-to-select shopping items, reading prompt, scan challenge, bill calculation and success/continue feedback); the videos themselves are not embedded in the site.
 
-### V14 run
+### V15 run
 
 ```bash
 npm install
@@ -124,3 +124,20 @@ Production build:
 ```bash
 npm run build
 ```
+
+
+## V15 changes
+- Removed the two decorative shopping illustrations from the mission page.
+- Removed Indonesian translation paragraphs from Arabic story/dialogue presentation.
+- Active shopper now waits at each requested fruit display until the player selects that fruit.
+- Shopper performs a reaching/picking animation at the shelf.
+- Selected fruit disappears from the display and appears visibly inside the shopper trolley.
+- Shopping checklist now reports whether each requested fruit has been picked.
+
+
+## V15 gameplay behavior
+- The active customer follows the shopping route and pauses at each requested fruit display.
+- The customer performs a reaching animation and automatically picks the requested fruit after a short pause.
+- Picked fruit is removed from the display and rendered inside the customer's trolley.
+- Players can also click a fruit display to help the customer pick it sooner.
+- The Arabic story card and Arabic dialogue no longer show Indonesian translation paragraphs.
