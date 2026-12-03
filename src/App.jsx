@@ -251,6 +251,9 @@ export default function App() {
   const [cashierOpen, setCashierOpen] = useState(false)
   const [scannedItems, setScannedItems] = useState([])
   const [cashTendered, setCashTendered] = useState(0)
+  const [cashInput, setCashInput] = useState('0')
+  const [showDayReport, setShowDayReport] = useState(false)
+  const [daySummary, setDaySummary] = useState(null)
   const [cash, setCash] = useState(250000)
   const [revenue, setRevenue] = useState(0)
   const [profit, setProfit] = useState(0)
@@ -335,6 +338,11 @@ export default function App() {
   const lessonBillChoices = useMemo(() => [...new Set([lessonTotal, lessonTotal + 1000, lessonTotal + 2000, Math.max(500, lessonTotal - 1000)])].sort((a, b) => a - b), [lessonTotal])
   const lessonTargetIds = useMemo(() => currentLesson.items.map((line) => line.id), [currentLesson])
   const activeSlideIndex = Math.max(0, GAME_SLIDES.findIndex((slide) => slide.id === activeSlide))
+  const dailyCustomerGoal = 3
+  const dailyRevenueGoal = 100000
+  const customerGoalProgress = Math.min(100, (served / dailyCustomerGoal) * 100)
+  const revenueGoalProgress = Math.min(100, (revenue / dailyRevenueGoal) * 100)
+  const faceToFace = Boolean(customer && orderReady && ['price', 'payment'].includes(dialogueStep))
 
   const notify = (message, kind = 'success') => {
     setToast(message)
@@ -345,7 +353,7 @@ export default function App() {
 
   // The next person in the visible queue automatically moves to the shopping area.
   useEffect(() => {
-    if (customer || served === 0) return undefined
+    if (customer || served === 0 || activeSlide === 'results' || showDayReport) return undefined
     const timer = window.setTimeout(() => {
       const nextCustomer = customerQueue[0] ?? makeCustomer(inventory, missionLevel)
       if (nextCustomer) {
@@ -357,7 +365,7 @@ export default function App() {
       }
     }, 1600)
     return () => window.clearTimeout(timer)
-  }, [customer, served])
+  }, [customer, served, activeSlide, showDayReport])
 
   // When Arabic voice is enabled, the buyer and seller speak each turn aloud.
   useEffect(() => {
@@ -402,6 +410,7 @@ export default function App() {
     setCashierOpen(false)
     setScannedItems([])
     setCashTendered(0)
+    setCashInput('0')
     setCart((current) => {
       const nextQty = (current[id] ?? 0) + change
       if (nextQty <= 0) {
@@ -433,6 +442,7 @@ export default function App() {
     setCashierOpen(false)
     setScannedItems([])
     setCashTendered(0)
+    setCashInput('0')
     setDialogueStep('greeting')
     notify(`${nextCustomer.name} maju dari antrean dan mulai menjalankan misi.`)
   }
@@ -511,6 +521,7 @@ export default function App() {
     setCashierOpen(false)
     setScannedItems([])
     setCashTendered(0)
+    setCashInput('0')
     setDialogueStep('greeting')
     setActiveSlide('results')
   }
@@ -530,6 +541,7 @@ export default function App() {
     }
     const nextTender = cashTendered + amount
     setCashTendered(nextTender)
+    setCashInput('0')
     if (voiceEnabled) {
       speakArabicSequence(nextTender >= cartTotal
         ? ['تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ.', `شُكْرًا، وَهٰذَا بَاقِي مَبْلَغِكَ ${toArabicDigits(Math.max(0, nextTender - cartTotal))} رُوبِيَّةٍ.`]
@@ -537,8 +549,35 @@ export default function App() {
     }
   }
 
+  const pressCashKey = (key) => {
+    if (!cashierOpen || !allScanned || paymentCovered) return
+    setCashInput((current) => {
+      if (key === 'clear') return '0'
+      if (key === 'back') return current.length > 1 ? current.slice(0, -1) : '0'
+      const next = current === '0' ? String(key) : `${current}${key}`
+      return next.length > 9 ? current : next
+    })
+  }
+
+  const confirmCashInput = () => {
+    const amount = Number.parseInt(cashInput, 10) || 0
+    if (!cashierOpen || !allScanned) {
+      notify('Scan semua barang sebelum memasukkan pembayaran.', 'error')
+      return
+    }
+    if (amount <= 0) {
+      notify('Masukkan nominal pembayaran terlebih dahulu.', 'error')
+      return
+    }
+    setCashTendered((current) => current + amount)
+    setCashInput('0')
+    notify(`Uang diterima: ${formatRupiah(amount)}.`)
+    if (voiceEnabled) speakArabicSequence(['تَفَضَّلْ، هٰذَا مَبْلَغُ الْحِسَابِ.'])
+  }
+
   const resetTender = () => {
     setCashTendered(0)
+    setCashInput('0')
     notify('Uang pembayaran diatur ulang.')
   }
 
@@ -627,6 +666,11 @@ export default function App() {
       notify('Selesaikan pesanan pelanggan sebelum menutup hari.', 'error')
       return
     }
+    setDaySummary({ day, revenue, profit, served, cash })
+    setShowDayReport(true)
+  }
+
+  const startNextDay = () => {
     setDay((value) => value + 1)
     setRevenue(0)
     setProfit(0)
@@ -635,7 +679,16 @@ export default function App() {
     setCashierOpen(false)
     setScannedItems([])
     setCashTendered(0)
-    notify(`Hari ke-${day + 1} dimulai. Panggil pelanggan untuk mulai berjualan.`)
+    setCashInput('0')
+    setShowDayReport(false)
+    setActiveSlide('mission')
+    const nextCustomer = customerQueue[0] ?? makeCustomer(inventory, missionLevel)
+    if (nextCustomer) {
+      setCustomer(nextCustomer)
+      setCustomerQueue((current) => current.length ? current.slice(1) : current)
+      setDialogueStep('greeting')
+    }
+    notify(`Hari ke-${day + 1} dimulai. Misi pelanggan baru telah tersedia.`)
   }
 
   const clearCart = () => {
@@ -643,6 +696,7 @@ export default function App() {
     setCashierOpen(false)
     setScannedItems([])
     setCashTendered(0)
+    setCashInput('0')
     if (customer) setDialogueStep('shopping')
   }
 
@@ -658,6 +712,7 @@ export default function App() {
       setCashierOpen(true)
       setScannedItems([])
       setCashTendered(0)
+      setCashInput('0')
       setActiveSlide('checkout')
       notify('Mini game kasir dimulai. Scan setiap buah, lalu pilih uang yang diserahkan pelanggan.')
     }
@@ -670,7 +725,7 @@ export default function App() {
           <div className="brand-mark"><Apple size={24} fill="currentColor" strokeWidth={1.8} /></div>
           <div className="brand-text">
             <strong>fruitopia<span>.</span></strong>
-            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V15</small>
+            <small>ARABIC SUPERMARKET SIMULATOR · BUILD V16</small>
           </div>
         </div>
         <div className="topbar-center">
@@ -728,6 +783,13 @@ export default function App() {
           <StatCard icon={ArrowUpRight} label="Estimasi laba" value={formatRupiah(profit)} detail="Margin penjualan hari ini" tone="purple" />
         </section>
 
+        <section className="daily-goals-strip" aria-label="Target harian">
+          <div className="daily-goals-heading"><span className="section-kicker">DAILY OBJECTIVES · أَهْدَافُ الْيَوْمِ</span><b>Target toko hari ini</b></div>
+          <div className="daily-goal-item"><div><span>Layani 3 pelanggan</span><b>{Math.min(served, dailyCustomerGoal)}/{dailyCustomerGoal}</b></div><i><span style={{ width: `${customerGoalProgress}%` }} /></i></div>
+          <div className="daily-goal-item"><div><span>Capai omzet Rp100.000</span><b>{formatRupiah(revenue)}</b></div><i><span style={{ width: `${revenueGoalProgress}%` }} /></i></div>
+          <div className={`goal-status ${served >= dailyCustomerGoal && revenue >= dailyRevenueGoal ? 'goal-complete' : ''}`}>{served >= dailyCustomerGoal && revenue >= dailyRevenueGoal ? 'TARGET TERCAPAI' : 'SEDANG BERJALAN'}</div>
+        </section>
+
         <div className="workspace">
           <section className="scene-panel panel-surface">
             <div className="scene-heading">
@@ -761,6 +823,9 @@ export default function App() {
                   cartItems={cartLines}
                   pickedItems={cart}
                   onAutoPickProduct={addToCart}
+                  buyerDialogueArabic={dialogue?.buyerArabic ?? ''}
+                  sellerDialogueArabic={dialogue?.sellerArabic ?? ''}
+                  faceToFace={faceToFace}
                 />
               </SceneErrorBoundary>
               <div className="scene-overlay scene-overlay-top">
@@ -778,7 +843,8 @@ export default function App() {
                 </div>
               )}
               {customer && cashierOpen && (
-                <div className="cashier-conversation-overlay">
+                <div className="cashier-conversation-overlay cashier-closeup-hud">
+                  <div className="cashier-focus-title"><span className="cashier-focus-dot" /> MODE KASIR · FACE TO FACE</div>
                   <div className="cashier-overlay-turn cashier-overlay-seller">
                     <b>الْبَائِع · PENJUAL</b>
                     <strong dir="rtl" lang="ar">{dialogue?.sellerArabic}</strong>
@@ -787,6 +853,7 @@ export default function App() {
                     <b>الْمُشْتَرِي · {customer.name}</b>
                     <strong dir="rtl" lang="ar">{dialogue?.buyerArabic}</strong>
                   </div>
+                  <button className="cashier-return-button" onClick={() => setCashierOpen(false)}><ArrowLeft size={12} /> Kembali ke toko</button>
                 </div>
               )}
             </div>
@@ -975,7 +1042,18 @@ export default function App() {
                     <div><small>Uang diterima</small><b>{formatRupiah(cashTendered)}</b></div>
                     <div className={paymentCovered ? 'cash-change-ready' : ''}><small>Kembalian</small><b>{paymentCovered ? formatRupiah(cashChange) : 'Belum dihitung'}</b></div>
                   </div>
-                  <div className="cash-denomination-label">Pilih uang yang diserahkan pembeli:</div>
+                  <div className="cash-keypad-wrap">
+                    <div className="cash-denomination-label">Masukkan nominal uang dari pelanggan:</div>
+                    <div className="cash-keypad-display"><small>NOMINAL DITERIMA</small><b>{formatRupiah(Number.parseInt(cashInput, 10) || 0)}</b></div>
+                    <div className="cash-keypad-grid">
+                      {[1,2,3,4,5,6,7,8,9].map((digit) => <button key={digit} onClick={() => pressCashKey(String(digit))} disabled={paymentCovered}>{digit}</button>)}
+                      <button className="keypad-clear" onClick={() => pressCashKey('clear')} disabled={paymentCovered}>C</button>
+                      <button onClick={() => pressCashKey('0')} disabled={paymentCovered}>0</button>
+                      <button className="keypad-back" onClick={() => pressCashKey('back')} disabled={paymentCovered}>⌫</button>
+                    </div>
+                    <button className="keypad-enter" onClick={confirmCashInput} disabled={paymentCovered || !allScanned}><Check size={14} /> TERIMA UANG</button>
+                  </div>
+                  <div className="cash-denomination-label quick-cash-label">Atau gunakan uang cepat:</div>
                   <div className="cash-denomination-grid">
                     {CASH_DENOMINATIONS.map((amount) => (
                       <button key={amount} onClick={() => addTender(amount)} disabled={paymentCovered}>
@@ -1083,7 +1161,7 @@ export default function App() {
             <div className="results-hero"><div className="results-trophy"><Trophy size={30} /></div><span className="section-kicker">FRUITOPIA LEARNING REPORT</span><h2>{served > 0 ? 'Transaksi berhasil diselesaikan!' : 'Siap menjadi ahli belanja Arab?'}</h2><p>{served > 0 ? `Kamu sudah melayani ${served} pelanggan dan mendapatkan pengalaman baru.` : 'Selesaikan lima ronde belajar untuk mengumpulkan skor kosakata dan matematika.'}</p><div className="results-score"><b>{learningScore}</b><span>POIN BELAJAR</span></div></div>
             <div className="results-stats"><div><small>Pelanggan dilayani</small><b>{served}</b></div><div><small>Omzet hari ini</small><b>{formatRupiah(revenue)}</b></div><div><small>Ronde belajar</small><b>{learningFeedback === 'correct' && learningRound === 5 ? '5/5' : `${learningRound - (learningFeedback === 'correct' ? 0 : 1)}/5`}</b></div><div><small>Skor maksimum</small><b>100</b></div></div>
             <div className="vocabulary-review"><div><span className="section-kicker">ARABIC WORD BANK</span><h3>Kosakata buah yang dipelajari</h3></div><div className="vocabulary-grid">{PRODUCTS.map((product) => <div className="vocabulary-card" key={product.id}><span>{product.emoji}</span><b dir="rtl" lang="ar">{product.arabic}</b><small>{product.name}</small></div>)}</div></div>
-            <div className="results-actions"><button className="results-primary" onClick={() => goToSlide('mission')}><ClipboardList size={15} /> Kembali ke misi belanja</button><button className="results-secondary" onClick={restartLearning}><RotateCcw size={15} /> Ulangi 5 ronde belajar</button></div>
+            <div className="results-actions"><button className="results-primary" onClick={() => goToSlide('mission')}><ClipboardList size={15} /> Kembali ke misi belanja</button><button className="results-secondary" onClick={restartLearning}><RotateCcw size={15} /> Ulangi 5 ronde belajar</button>{!customer && served > 0 && <button className="results-secondary" onClick={nextDay}><RotateCcw size={15} /> Tutup hari & lihat laporan</button>}</div>
           </section>
         )}
 
@@ -1095,9 +1173,28 @@ export default function App() {
 
         <footer className="footer-note">
           <div><span className="footer-brand"><Leaf size={14} /> fruitopia.</span> Fresh ideas, happy customers.</div>
-          <span>Game edukasi kosakata buah bahasa Arab · BUILD V15 · Progres tersimpan selama tab terbuka</span>
+          <span>Game edukasi kosakata buah bahasa Arab · BUILD V16 · Progres tersimpan selama tab terbuka</span>
         </footer>
       </main>
+
+      {showDayReport && daySummary && (
+        <div className="day-report-backdrop" role="presentation">
+          <section className="day-report-modal" role="dialog" aria-modal="true" aria-labelledby="day-report-title">
+            <div className="day-report-top"><span className="report-icon"><Trophy size={22} /></span><span className="section-kicker">END OF DAY · تَقْرِيرُ الْيَوْمِ</span><b>HARI {String(daySummary.day).padStart(2, '0')}</b></div>
+            <h2 id="day-report-title">Laporan penutupan toko</h2>
+            <p>Ringkasan aktivitas Fruitopia hari ini.</p>
+            <div className="day-report-receipt">
+              <div><span>Pelanggan dilayani</span><b>{daySummary.served}</b></div>
+              <div><span>Total omzet</span><b>{formatRupiah(daySummary.revenue)}</b></div>
+              <div><span>Laba kotor</span><b className="report-profit">{formatRupiah(daySummary.profit)}</b></div>
+              <div><span>Saldo akhir</span><b>{formatRupiah(daySummary.cash)}</b></div>
+              <div className="report-total"><span>Target pelanggan</span><b>{daySummary.served >= dailyCustomerGoal ? 'TERCAPAI' : `${daySummary.served}/${dailyCustomerGoal}`}</b></div>
+            </div>
+            <div className="day-report-tomorrow"><Sparkles size={15} /><span><b>Target besok</b><small>Layani lebih banyak pelanggan dan tingkatkan omzet toko.</small></span></div>
+            <button className="start-next-day-button" onClick={startNextDay}>Mulai hari berikutnya <ArrowRight size={15} /></button>
+          </section>
+        </div>
+      )}
 
       {showGuide && (
         <div className="guide-card">

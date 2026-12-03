@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Html, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { CUSTOMERS } from '../data/customers.js'
@@ -335,7 +335,7 @@ function HandBasket({ profile }) {
   )
 }
 
-function Customer({ profile, route, active, queued, queueIndex = -1, index, order, checkoutReady, dialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct }) {
+function Customer({ profile, route, active, queued, queueIndex = -1, index, order, checkoutReady, dialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct, buyerDialogueArabic = '', faceToFace = false }) {
   const ref = useRef()
   const [picking, setPicking] = useState(false)
   const pickingRef = useRef(false)
@@ -443,8 +443,9 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
     }
 
     group.position.y = -0.46 + (walking ? Math.abs(Math.sin(time)) * 0.035 : 0)
-    if (leftArm.current) leftArm.current.rotation.x = pickingAtShelf ? -0.34 + Math.sin(time * 0.7) * 0.08 : walking ? Math.sin(time) * 0.42 : 0.04
-    if (rightArm.current) rightArm.current.rotation.x = pickingAtShelf ? -1.18 + Math.sin(time * 1.25) * 0.14 : walking ? -Math.sin(time) * 0.42 : -0.04
+    const speakingAtCounter = active && checkoutReady && faceToFace && ['price', 'payment'].includes(dialogueStep)
+    if (leftArm.current) leftArm.current.rotation.x = pickingAtShelf ? -0.34 + Math.sin(time * 0.7) * 0.08 : walking ? Math.sin(time) * 0.42 : speakingAtCounter ? -0.42 + Math.sin(time * 1.2) * 0.16 : 0.04
+    if (rightArm.current) rightArm.current.rotation.x = pickingAtShelf ? -1.18 + Math.sin(time * 1.25) * 0.14 : walking ? -Math.sin(time) * 0.42 : speakingAtCounter ? -0.62 + Math.sin(time * 1.4 + 1) * 0.18 : -0.04
     if (leftLeg.current) leftLeg.current.rotation.x = walking ? -Math.sin(time) * 0.38 : 0
     if (rightLeg.current) rightLeg.current.rotation.x = walking ? Math.sin(time) * 0.38 : 0
   })
@@ -459,9 +460,12 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
       )}
       {(active || queued) && (
         <Html position={[0, 2.15, 0]} center distanceFactor={9} occlude={false}>
-          <div className="three-customer-tag">
+          <div className={`three-customer-tag ${active && faceToFace ? 'three-customer-speaking' : ''}`}>
             <b>{profile.name}</b>
             <small dir="rtl" lang="ar">{active ? checkoutReady ? 'إِلَى الصُّنْدُوقِ' : picking ? 'يَأْخُذُ الْفَاكِهَةَ' : dialogueStep === 'greeting' || dialogueStep === 'request' ? 'يَتَحَدَّثُ' : 'يَتَسَوَّقُ' : `الدَّوْرُ ${queueIndex + 1} · يَنْتَظِرُ`}</small>
+            {active && faceToFace && ['price', 'payment'].includes(dialogueStep) && buyerDialogueArabic && (
+              <span className="three-world-speech buyer-world-speech" dir="rtl" lang="ar">{buyerDialogueArabic}</span>
+            )}
           </div>
         </Html>
       )}
@@ -528,7 +532,7 @@ function Customer({ profile, route, active, queued, queueIndex = -1, index, orde
   )
 }
 
-function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct }) {
+function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, pickedItemIds = [], cartItems = [], onAutoPickProduct, buyerDialogueArabic = "", faceToFace = false }) {
   return (
     <group>
       {CUSTOMERS.map((profile, index) => {
@@ -548,6 +552,8 @@ function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCust
             pickedItemIds={activeCustomerId === profile.id ? pickedItemIds : []}
             cartItems={activeCustomerId === profile.id ? cartItems : []}
             onAutoPickProduct={activeCustomerId === profile.id ? onAutoPickProduct : undefined}
+            buyerDialogueArabic={activeCustomerId === profile.id ? buyerDialogueArabic : ''}
+            faceToFace={activeCustomerId === profile.id && faceToFace}
           />
         )
       })}
@@ -555,7 +561,15 @@ function CustomersWalking({ activeCustomerId, queuedCustomerIds = [], activeCust
   )
 }
 
-function CashierCharacter({ position = [4.35, -0.45, 3.55], showInteraction = false, customerName = "Pelanggan" }) {
+function CashierCharacter({ position = [4.35, -0.45, 3.55], showInteraction = false, customerName = "Pelanggan", sellerDialogueArabic = "", dialogueStep = "greeting" }) {
+  const leftArm = useRef()
+  const rightArm = useRef()
+  useFrame((state, delta) => {
+    const time = state.clock.elapsedTime
+    const speaking = showInteraction && ["price", "payment"].includes(dialogueStep)
+    if (leftArm.current) leftArm.current.rotation.x = THREE.MathUtils.damp(leftArm.current.rotation.x, speaking ? -0.55 + Math.sin(time * 1.6) * 0.18 : -0.12, 7, delta)
+    if (rightArm.current) rightArm.current.rotation.x = THREE.MathUtils.damp(rightArm.current.rotation.x, speaking ? -0.8 + Math.sin(time * 1.35 + 1) * 0.2 : -0.12, 7, delta)
+  })
   return (
     <group position={position}>
       {/* Friendly shopkeeper standing behind the checkout counter */}
@@ -583,13 +597,13 @@ function CashierCharacter({ position = [4.35, -0.45, 3.55], showInteraction = fa
         <boxGeometry args={[0.36, 0.43, 0.035]} />
         <meshStandardMaterial color="#f0d9a8" roughness={0.85} />
       </mesh>
-      <group position={[-0.27, 1.25, 0]} rotation={[0, 0, -0.38]}>
+      <group ref={leftArm} position={[-0.27, 1.25, 0]} rotation={[0, 0, -0.38]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.07, 0.36, 4, 8]} />
           <meshStandardMaterial color="#d99b70" />
         </mesh>
       </group>
-      <group position={[0.27, 1.25, 0]} rotation={[0, 0, 0.38]}>
+      <group ref={rightArm} position={[0.27, 1.25, 0]} rotation={[0, 0, 0.38]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.07, 0.36, 4, 8]} />
           <meshStandardMaterial color="#d99b70" />
@@ -599,10 +613,11 @@ function CashierCharacter({ position = [4.35, -0.45, 3.55], showInteraction = fa
         <div className="three-cashier-tag"><b>الْبَائِع</b><small>PENJUAL</small></div>
       </Html>
       {showInteraction && (
-        <Html position={[0, 2.62, 0.35]} center distanceFactor={11}>
-          <div className="three-customer-tag">
-            <b>Face to face</b>
-            <small>{customerName} · حِوَارُ الدَّفْعِ</small>
+        <Html position={[0, 2.7, 0.35]} center distanceFactor={10} occlude={false}>
+          <div className="three-cashier-speech">
+            <span>الْبَائِع · PENJUAL</span>
+            <b dir="rtl" lang="ar">{sellerDialogueArabic || 'أَهْلًا وَسَهْلًا!'}</b>
+            <small>Berbicara dengan {customerName}</small>
           </div>
         </Html>
       )}
@@ -999,7 +1014,28 @@ function MarketBackShelf({ position }) {
   )
 }
 
-function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct }) {
+function CameraDirector({ cashierOpen }) {
+  const camera = useThree((state) => state.camera)
+  const controls = useThree((state) => state.controls)
+  const normalPosition = new THREE.Vector3(15.2, 15.6, 19.2)
+  const checkoutPosition = new THREE.Vector3(0, 8.4, 14.8)
+  const normalTarget = new THREE.Vector3(0, 0.62, -0.15)
+  const checkoutTarget = new THREE.Vector3(0, 1.15, 4.15)
+  useFrame((_, delta) => {
+    const blend = 1 - Math.exp(-delta * 2.6)
+    camera.position.lerp(cashierOpen ? checkoutPosition : normalPosition, blend)
+    const target = cashierOpen ? checkoutTarget : normalTarget
+    if (controls?.target) {
+      controls.target.lerp(target, blend)
+      controls.update()
+    } else {
+      camera.lookAt(target)
+    }
+  })
+  return null
+}
+
+function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder, customerOrderReady, customerDialogueStep, layout = 'layout1', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct, buyerDialogueArabic = "", sellerDialogueArabic = "", faceToFace = false }) {
   const rowZ = [-3.55, -1.78, 0, 1.78, 3.5]
   const productPositions = products.map((product, index) => {
     const side = index < 5 ? -4.78 : 4.78
@@ -1062,9 +1098,9 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedC
 
       {/* Checkout station: POS monitor, conveyor, scanner, keypad and payment terminal. */}
       <CheckoutCounter position={[0, -0.45, 4.35]} total={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} />
-      <CashierCharacter position={[0, -0.45, 3.2]} showInteraction={Boolean(activeCustomerId) && ['price', 'payment'].includes(customerDialogueStep)} customerName={CUSTOMERS.find((c) => c.id === activeCustomerId)?.name ?? 'Pelanggan'} />
+      <CashierCharacter position={[0, -0.45, 3.2]} showInteraction={Boolean(activeCustomerId) && faceToFace} customerName={CUSTOMERS.find((c) => c.id === activeCustomerId)?.name ?? 'Pelanggan'} sellerDialogueArabic={sellerDialogueArabic} dialogueStep={customerDialogueStep} />
       <TrolleyParking position={[-5.7, -0.45, 4.35]} />
-      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} pickedItemIds={Object.keys(pickedItems).filter((id) => (pickedItems[id] ?? 0) > 0)} cartItems={cartItems} onAutoPickProduct={onAutoPickProduct} />
+      <CustomersWalking activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} pickedItemIds={Object.keys(pickedItems).filter((id) => (pickedItems[id] ?? 0) > 0)} cartItems={cartItems} onAutoPickProduct={onAutoPickProduct} buyerDialogueArabic={buyerDialogueArabic} faceToFace={faceToFace} />
       {/* Soft warm market lighting. */}
       {[-4.2, -1.4, 1.4, 4.2].map((x, index) => (
         <group key={index} position={[x, 4.35, -0.45]}>
@@ -1076,7 +1112,7 @@ function StoreEnvironment({ products, onSelectProduct, activeCustomerId, queuedC
   )
 }
 
-export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct }) {
+export default function GameScene({ products, layout = 'layout1', onSelectProduct, activeCustomerId, queuedCustomerIds = [], activeCustomerOrder = [], customerOrderReady = false, customerDialogueStep = 'greeting', checkoutTotal = 0, scannedCount = 0, scanCount = 0, cashierOpen = false, cartItems = [], pickedItems = {}, onAutoPickProduct, buyerDialogueArabic = "", sellerDialogueArabic = "", faceToFace = false }) {
   return (
     <Canvas
       fallback={<div className="scene-no-webgl">🍎 🍌 🍊<br />3D tidak tersedia pada browser ini. Gunakan daftar belanja di samping.</div>}
@@ -1095,7 +1131,8 @@ export default function GameScene({ products, layout = 'layout1', onSelectProduc
       <hemisphereLight args={['#fff3e3', '#82916d', 0.72]} />
       <directionalLight position={[7, 12, 7]} intensity={2.0} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={35} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} />
       <directionalLight position={[-7, 7, -3]} intensity={0.62} color="#ffe2cf" />
-      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} checkoutTotal={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} cartItems={cartItems} pickedItems={pickedItems} onAutoPickProduct={onAutoPickProduct} />
+      <CameraDirector cashierOpen={cashierOpen} />
+      <StoreEnvironment products={products} layout={layout} onSelectProduct={onSelectProduct} activeCustomerId={activeCustomerId} queuedCustomerIds={queuedCustomerIds} activeCustomerOrder={activeCustomerOrder} customerOrderReady={customerOrderReady} customerDialogueStep={customerDialogueStep} checkoutTotal={checkoutTotal} scannedCount={scannedCount} scanCount={scanCount} cashierOpen={cashierOpen} cartItems={cartItems} pickedItems={pickedItems} onAutoPickProduct={onAutoPickProduct} buyerDialogueArabic={buyerDialogueArabic} sellerDialogueArabic={sellerDialogueArabic} faceToFace={faceToFace} />
       <ContactShadows position={[0, -0.45, 0]} opacity={0.25} scale={18} blur={2.4} far={5} />
       <OrbitControls
         makeDefault
@@ -1108,6 +1145,7 @@ export default function GameScene({ products, layout = 'layout1', onSelectProduc
         minAzimuthAngle={-0.95}
         maxAzimuthAngle={0.95}
         enableDamping
+        enabled={!cashierOpen}
         dampingFactor={0.08}
       />
     </Canvas>
