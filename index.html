@@ -42,10 +42,20 @@ body:not(.js) #home{display:block}
 .floor-hint{position:absolute;right:12px;bottom:6px;font-size:.8rem;color:#7a4b36}
 .reg{background:#1d2b53;color:#fff;border-radius:16px;padding:.8rem;margin:.8rem 0;max-width:320px}.lcd{background:#0b1230;border-radius:8px;padding:.4rem .7rem;margin-bottom:.4rem;font-family:monospace}.lcd.y b{color:#ffd166;font-size:1.6rem}.lcd b{color:#7cffb2}
 #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#pad button{padding:.6rem;font-size:1.2rem;border:0;border-radius:10px;background:#7d8fd6;color:#fff;box-shadow:0 4px 0 #4c5aa3;cursor:pointer}
+
+#world{position:relative;height:430px;border-radius:26px;overflow:hidden;background:conic-gradient(#fff4e3 25%,#f3dcc0 0 50%,#fff4e3 0 75%,#f3dcc0 0) 0 0/60px 60px;box-shadow:0 8px 0 #d1a58a;touch-action:none;user-select:none}
+#wshelves{position:absolute;top:0;left:0;right:0;height:34%;background:linear-gradient(#cfeee0,#a9dcc6);border-bottom:8px solid #6bb99b}
+.wsh{position:absolute;top:8px;width:17%;height:88%;background:linear-gradient(#fff,#fde7bd);border-radius:12px;box-shadow:0 6px 0 #d2a55e;text-align:center;font-size:1.5rem;padding-top:4px;transition:.2s}.wsh.near{transform:translateY(-4px) scale(1.04);box-shadow:0 6px 0 #ff7a59,0 0 18px #ffd166}
+.wsh b{display:block;font:700 .9rem "Amiri",serif;direction:rtl;color:#5a3320;background:#ffd166;border-radius:8px;margin:2px}
+#wcash,#wdoor{position:absolute;font-size:2.4rem;text-align:center}#wcash{right:3%;bottom:6%;background:#e8473f33;border-radius:14px;padding:.3rem .6rem}#wdoor{left:2%;bottom:4%}small{display:block;font-size:.7rem}
+#wme,.npc{position:absolute;font-size:2.8rem;transform:translate(-50%,-100%);filter:drop-shadow(0 8px 3px #0004);transition:none}.npc .bub{position:absolute;left:30px;top:-28px;background:#fff;border-radius:12px;padding:2px 8px;font:1rem "Amiri",serif;direction:rtl;white-space:nowrap;box-shadow:0 3px 6px #0003}
+#wdpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-areas:". up ." "left down right";gap:6px;justify-content:center;margin:.8rem 0}#wdpad button{height:48px;border:0;border-radius:12px;background:var(--b);color:#fff;font-size:1.3rem;box-shadow:0 4px 0 #2a96a6}
+#wdpad [data-k=up]{grid-area:up}#wdpad [data-k=left]{grid-area:left}#wdpad [data-k=down]{grid-area:down}#wdpad [data-k=right]{grid-area:right}
+#wp .prod{display:inline-block;width:120px;margin:4px}
 </style></head><body>
 <header><div class="logo">🛒 <b>HAYYA NATASAWAQQ</b> <span class="ar">هَيَّا نَتَسَوَّقُ</span></div>
 <div class="hud"><span id="avatar">🧒</span><span>💰 <b id="coins">100</b></span><span>⭐ <b id="stars">0</b></span></div></header>
-<nav id="nav"><button data-v="home" onclick="go('home')">🏠 Beranda</button><button data-v="shop" onclick="go('shop')">🏪 Supermarket</button><button data-v="mission" onclick="go('mission')">📝 Misi</button><button data-v="cashier" onclick="go('cashier')">💵 Kasir</button><button data-v="talk" onclick="go('talk')">💬 Dialog</button><button data-v="practice" onclick="go('practice')">🎧 Latihan</button></nav>
+<nav id="nav"><button data-v="home" onclick="go('home')">🏠 Beranda</button><button data-v="shop" onclick="go('shop')">🏪 Supermarket</button><button data-v="walk" onclick="go('walk')">🚶 Jalan-jalan</button><button data-v="mission" onclick="go('mission')">📝 Misi</button><button data-v="cashier" onclick="go('cashier')">💵 Kasir</button><button data-v="talk" onclick="go('talk')">💬 Dialog</button><button data-v="practice" onclick="go('practice')">🎧 Latihan</button></nav>
 <main>
 <section id="home" class="view"><div class="hero card"><h1>هَيَّا نَتَسَوَّقُ</h1><p class="tag">"Let's Go Shopping and Learn Arabic!"</p>
 <p>Pilih karakter, lalu jelajahi pasar &amp; supermarket virtual. Semua transaksi hanya simulasi belajar.</p>
@@ -63,14 +73,18 @@ body:not(.js) #home{display:block}
 <section id="practice" class="view"><h2>🎧 Latihan <span class="ar">اِسْتِمَاعٌ وَكَلَامٌ</span></h2>
 <div class="split"><div class="card"><h3>Istima' 🎧</h3><p>Dengarkan, lalu pilih gambar yang tepat.</p><button class="btn" onclick="listen()">🔊 Putar</button><div id="opts"></div><p id="lmsg"></p></div>
 <div class="card"><h3>Kalam 🎤</h3><p>Ucapkan kata ini:</p><div id="sw" class="big-word"></div><button class="btn" onclick="speakWord()">🔊 Contoh</button> <button class="btn alt" onclick="mic()">🎤 Ucapkan</button> <button class="btn alt" onclick="nextSW()">Kata lain ⏭</button><p id="smsg"></p></div></div></section>
-</main><script>const $=id=>document.getElementById(id);
+<section id="walk" class="view"><h2>🚶 Jalan-jalan di Supermarket <span class="ar">تَجَوُّلٌ فِي السُّوقِ</span></h2>
+<p class="hint">Gerakkan karakter dengan panah/WASD, tombol di layar, atau ketuk lantai. Dekati rak untuk mengambil barang.</p>
+<div id="world"><div id="wshelves"></div><div id="wfloor"></div><div id="wcash">🧾<small>الصَّنْدُوقُ</small></div><div id="wdoor">🚪<small>مَدْخَلٌ</small></div><div id="wme">🧒</div><div id="wnpcs"></div></div>
+<div id="wdpad"><button data-k="up">▲</button><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+<div class="card" id="wp"><p class="hint">Dekati sebuah rak 🧺</p></div></section></main><script>const $=id=>document.getElementById(id);
 const P=[["🍎","تُفَّاحٌ","apel",5],["🍌","مَوْزٌ","pisang",4],["🥛","حَلِيبٌ","susu",7],["🍞","خُبْزٌ","roti",3],["🥚","بَيْضٌ","telur",10],["🍚","أَرُزٌّ","beras",12],["🐟","سَمَكٌ","ikan",20],["🍗","دَجَاجٌ","ayam",25],["💧","مَاءٌ","air",2],["🧃","عَصِيرٌ","jus",6],["🧀","جُبْنٌ","keju",9],["🍅","طَمَاطِمُ","tomat",5]].map((a,i)=>({i,e:a[0],ar:a[1],id:a[2],p:a[3]}));
 let cart={},coins=100,stars=0,paid=0,mission=[],cur=null,sw=null;
 const strip=s=>s.replace(/[\u064B-\u0652\u0670\u0640]/g,"").trim();
 const sh=a=>[...a].sort(()=>Math.random()-.5);
 function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="ar-SA";u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function hud(){$("coins").textContent=coins;$("stars").textContent=stars}
-const V=[["home","🏠 Beranda"],["shop","🏪 Pasar"],["mission","📝 Misi"],["cashier","💵 Kasir"],["talk","💬 Dialog"],["practice","🎧 Latihan"]];
+const V=[["home","🏠 Beranda"],["shop","🏪 Supermarket"],["walk","🚶 Jalan-jalan"],["mission","📝 Misi"],["cashier","💵 Kasir"],["talk","💬 Dialog"],["practice","🎧 Latihan"]];
 $("nav").innerHTML=V.map(v=>`<button data-v="${v[0]}" onclick="go('${v[0]}')">${v[1]}</button>`).join("");
 function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
  if(v=="cashier")renderBill();if(v=="talk")scene(0);if(v=="practice"){listen(1);nextSW()}if(v=="mission"&&!mission.length)newMission();scrollTo(0,0)}
@@ -137,5 +151,31 @@ const S2=[["صَبَاحُ الخَيْرِ.","Selamat pagi.",["صَبَاحُ �
 let DS=S;scene=function(n){if(n>=DS.length){$("scene").innerHTML='<p class="ok">أَحْسَنْتَ! Dialog selesai +2 ⭐</p><button class="btn" onclick="stars+=2;hud();scene(0)">Ulangi</button>';return}
  const d=DS[n];$("scene").innerHTML=`<div class="bubble">🧑‍🍳 <span class="ar">${d.s}</span><small>${d.t}</small> <button class="btn s" onclick="speak('${d.s}')">🔊</button></div>`+sh(d.o).map(o=>`<button class="opt" onclick="ans(${n},${o[1]},this)">${o[0]}</button>`).join("");speak(d.s)};
 
+
+// ===== Jalan-jalan =====
+const WS=["فَوَاكِهُ","أَلْبَانٌ","مَخْبُوزَاتٌ","لُحُومٌ","مَشْرُوبَاتٌ"];
+$("wshelves").innerHTML=Z.map((z,k)=>`<div class="wsh" id="ws${k}" style="left:${k*20+1.5}%"><b>${WS[k]}</b>${z[2].map(i=>P[i].e).join("")}</div>`).join("");
+const me={x:10,y:80,tx:null,ty:null},keys={};let nearK=-1,walkOn=false;
+const NP=[["👩‍🦱",30,60],["👴",60,70],["🧕",75,55]].map(a=>({e:a[0],x:a[1],y:a[2],tx:a[1],ty:a[2],t:0}));
+const PH=["صَبَاحُ الخَيْرِ!","كَمِ الثَّمَنُ؟","أُرِيدُ خُبْزًا","مَعَ السَّلَامَةِ","أَيْنَ الحَلِيبُ؟","شُكْرًا"];
+$("wnpcs").innerHTML=NP.map((n,i)=>`<div class="npc" id="np${i}">${n.e}<span class="bub" style="display:none"></span></div>`).join("");
+document.querySelectorAll("#wdpad button").forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=()=>keys[k]=0});
+addEventListener("keydown",e=>{const m={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(m&&walkOn){keys[m]=1;me.tx=null;e.preventDefault()}});
+addEventListener("keyup",e=>{const m={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(m)keys[m]=0});
+$("world").onpointerdown=e=>{const r=$("world").getBoundingClientRect();me.tx=(e.clientX-r.left)/r.width*100;me.ty=Math.max(38,(e.clientY-r.top)/r.height*100)};
+function tick(){if(!walkOn)return;const sp=.45;let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);
+ if(!dx&&!dy&&me.tx!=null){const a=me.tx-me.x,b=me.ty-me.y,d=Math.hypot(a,b);if(d>1){dx=a/d;dy=b/d}else me.tx=null}
+ me.x=Math.min(97,Math.max(3,me.x+dx*sp));me.y=Math.min(97,Math.max(38,me.y+dy*sp));
+ const w=$("wme");w.style.left=me.x+"%";w.style.top=me.y+"%";
+ NP.forEach((n,i)=>{if(Math.hypot(n.tx-n.x,n.ty-n.y)<1||--n.t<-400){n.tx=8+Math.random()*84;n.ty=42+Math.random()*50;n.t=0}
+  const a=n.tx-n.x,b=n.ty-n.y,d=Math.hypot(a,b)||1;n.x+=a/d*.15;n.y+=b/d*.15;const el=$("np"+i);el.style.left=n.x+"%";el.style.top=n.y+"%";
+  if(Math.random()<.003){const bb=el.querySelector(".bub");bb.textContent=PH[Math.floor(Math.random()*PH.length)];bb.style.display="block";setTimeout(()=>bb.style.display="none",2500)}});
+ let k=me.y<52?Math.min(4,Math.floor(me.x/20)):-1;if(me.y<52&&Math.abs(me.x-(k*20+10))>11)k=-1;
+ if(k!=nearK){nearK=k;document.querySelectorAll(".wsh").forEach((s,i)=>s.classList.toggle("near",i==k));showWP()}
+ requestAnimationFrame(tick)}
+function showWP(){const c=Object.values(cart).reduce((a,b)=>a+b,0);const near=Math.hypot(me.x-87,me.y-88)<16;
+ $("wp").innerHTML=nearK>=0?`<h3 class="ar">${WS[nearK]}</h3>`+Z[nearK][2].map(i=>prodHTML(P[i])).join("")+`<p class="hint">🧺 ${c} barang</p>`:`<p class="hint">Dekati rak untuk berbelanja · 🧺 ${c} barang · <button class="btn s" onclick="go('cashier')">Ke Kasir 🧾</button></p>`}
+const _a=add;add=function(i){_a(i);if($("walk").classList.contains("on"))showWP()};
+const _g=go;go=function(v){_g(v);walkOn=v=="walk";if(walkOn){$("wme").textContent=$("avatar").textContent;nearK=-2;requestAnimationFrame(tick)}};
 go("home");
 </script></body></html>
