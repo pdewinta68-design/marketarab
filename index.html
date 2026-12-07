@@ -1,113 +1,82 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#174b3d" />
-  <title>MarketArab — 2D Character Demo</title>
-  <link rel="stylesheet" href="./styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174b3d">
+<title>MarketArab — 2D Character Demo</title>
+<meta name="description" content="Media pembelajaran Bahasa Arab berbasis simulasi belanja dengan karakter 2D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">🛒</span><span>Market<span>Arab</span><small>هَيَّا نَتَسَوَّقُ</small></span></a>
-    <div class="top-actions"><span class="points">⭐ <b id="points">100</b></span><button class="avatar-button" id="switchCharacter" title="Ganti karakter">🧑🏻‍🎓</button></div>
-  </header>
+<header class="top">
+  <a class="brand" href="#home">🛒 MarketArab <small lang="ar" dir="rtl">هَيَّا نَتَسَوَّقُ</small></a>
+  <nav><a href="#home">Beranda</a><a href="#market">Supermarket</a><a href="#mission">Misi</a><a href="#dialog">Dialog</a><a href="#practice">Latihan</a></nav>
+  <div class="stars" title="Bintang">⭐ <b id="stars">0</b></div>
+</header>
 
-  <nav class="nav">
-    <a class="active" href="#home">🏠 Beranda</a><a href="#market">🏪 Supermarket</a><a href="#mission">📝 Misi</a><a href="#dialog">💬 Dialog</a><a href="#practice">🎧 Latihan</a>
-  </nav>
+<main>
+<section id="home" class="hero">
+  <div>
+    <h1 lang="ar" dir="rtl">هَيَّا نَتَسَوَّقُ</h1>
+    <h2>Ayo belanja sambil belajar Bahasa Arab</h2>
+    <p>Jelajahi supermarket virtual, temukan kosakata, dan praktikkan percakapan melalui simulasi belanja.</p>
+    <a class="btn" href="#market">Mulai belanja</a>
+  </div>
+  <div class="hero-char" id="heroChar"></div>
+</section>
 
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-copy">
-        <span class="eyebrow">ARABIC LEARNING SIMULATION</span>
-        <h1>هَيَّا نَتَسَوَّقُ</h1>
-        <h2>Let's Go Shopping and Learn Arabic!</h2>
-        <p>Jelajahi supermarket virtual, temukan kosakata, dan praktikkan percakapan Bahasa Arab melalui simulasi belanja.</p>
-        <a class="primary-button" href="#market">Mulai Belanja <span>→</span></a>
+<section id="market">
+  <h2>Supermarket <span lang="ar">السُّوقُ المَرْكَزِيُّ</span></h2>
+  <p class="hint">Klik lantai, atau gunakan WASD / tombol panah. Dekati rak untuk memilih produk.</p>
+  <div id="store" tabindex="0" aria-label="Area supermarket">
+    <div class="sign" lang="ar">أَهْلًا وَسَهْلًا بِكُمْ</div>
+    <div id="shelves"></div>
+    <div class="cashier" data-x="82" data-y="22">💳 <b lang="ar">الكَاشِيرُ</b></div>
+    <div class="door">🚪 <span lang="ar">مَدْخَلٌ</span></div>
+    <div id="player"><div id="bubble"></div><div id="sprite"></div><span class="name">Pembeli</span></div>
+  </div>
+  <div class="panel-row">
+    <div class="panel">
+      <h3>🧭 Kontrol</h3>
+      <div class="dpad">
+        <button data-d="up" aria-label="Atas">▲</button>
+        <button data-d="left" aria-label="Kiri">◀</button>
+        <button data-d="down" aria-label="Bawah">▼</button>
+        <button data-d="right" aria-label="Kanan">▶</button>
       </div>
-      <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="hero-bag">🛍️</div><div class="hero-sticker">يَلَّا!</div></div>
-    </section>
+    </div>
+    <div class="panel">
+      <h3>🧺 Keranjang <span id="cartCount">0</span></h3>
+      <ul id="cart"></ul>
+      <button class="link" id="clearCart">Kosongkan keranjang</button>
+    </div>
+    <div class="panel" id="shelfPanel"><h3>🛍️ Rak</h3><p>Dekati rak untuk melihat produk.</p></div>
+  </div>
+</section>
 
-    <section class="section-heading" id="market">
-      <div><span class="eyebrow">VIRTUAL STORE</span><h2>Supermarket <span>السُّوقُ المَرْكَزِيُّ</span></h2></div>
-      <p>Klik lantai untuk berjalan. Dekati rak untuk memilih produk.</p>
-    </section>
+<section id="mission" class="card">
+  <h2>📝 Misi belanja</h2>
+  <p id="missionText"></p>
+  <ul id="missionList"></ul>
+  <button class="btn" id="newMission">Buat misi baru</button>
+</section>
 
-    <section class="game-layout">
-      <div class="store" id="store">
-        <div class="store-sign"><span>MARKET ARAB</span><small>أَهْلًا وَسَهْلًا بِكُمْ</small></div>
-        <div class="store-window"></div>
-        <div class="shelf shelf-one" data-product="حليب — susu"><div class="shelf-label">🥛 حَلِيبٌ</div><div class="goods"><i>🥛</i><i>🧃</i><i>🧈</i></div></div>
-        <div class="shelf shelf-two" data-product="تفاح — apel"><div class="shelf-label">🍎 فَوَاكِهُ</div><div class="goods"><i>🍎</i><i>🍌</i><i>🍊</i></div></div>
-        <div class="shelf shelf-three" data-product="خبز — roti"><div class="shelf-label">🍞 خُبْزٌ</div><div class="goods"><i>🍞</i><i>🥐</i><i>🥖</i></div></div>
-        <div class="checkout"><span>💳</span><b>الكَاشِيرُ</b><small>KASIR</small></div>
-        <div class="entrance"><span>🚪</span><small>مَدْخَلٌ</small></div>
+<section id="dialog" class="card">
+  <h2>💬 Dialog pembeli & penjual</h2>
+  <div id="dialogBox"></div>
+  <button class="btn" id="nextDialog">Dialog berikutnya</button>
+  <button class="btn ghost" id="speakDialog">🔊 Dengarkan</button>
+</section>
 
-        <div class="character-wrap" id="player" role="img" aria-label="Karakter pembeli">
-          <div class="speech" id="speech">أَهْلًا! Ayo mulai belanja!</div>
-          <div class="character" id="character">
-            <svg class="person" viewBox="0 0 100 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <ellipse cx="50" cy="126" rx="25" ry="5" fill="#174b3d" opacity=".16"/>
-              <g class="legs">
-                <path class="leg leg-left" d="M39 91 L37 115 Q37 121 31 122 L24 122 Q20 120 25 116 L29 91Z" fill="#334b73"/>
-                <path class="leg leg-right" d="M60 91 L64 115 Q65 121 71 122 L78 122 Q82 120 77 116 L70 91Z" fill="#334b73"/>
-                <path d="M24 119 Q18 120 20 125 Q29 130 39 125 L38 121Z" fill="#49352d"/>
-                <path d="M63 121 Q70 129 81 125 Q83 121 77 119Z" fill="#49352d"/>
-              </g>
-              <g class="body">
-                <path d="M27 49 Q50 39 73 49 L79 94 Q50 105 21 94Z" fill="#2e8b68" stroke="#176247" stroke-width="2"/>
-                <path d="M39 49 L50 61 L61 49" fill="#f4d9a7"/>
-                <path d="M31 65 Q17 68 17 86 L22 91 L34 77Z" fill="#e8b58e"/>
-                <path d="M69 65 Q83 68 83 86 L78 91 L66 77Z" fill="#e8b58e"/>
-                <path d="M36 77 L64 77 L62 91 L38 91Z" fill="#f2c98f"/>
-              </g>
-              <g class="head">
-                <path d="M24 27 Q24 4 50 4 Q76 4 76 27 L73 45 Q67 61 50 62 Q33 61 27 45Z" fill="#e9b98f"/>
-                <path d="M23 30 Q15 7 43 2 Q68 -3 79 20 L74 28 Q65 15 51 17 Q37 16 25 33Z" fill="#354d78"/>
-                <path d="M22 25 Q50 11 78 25 L75 34 Q51 24 25 35Z" fill="#354d78"/>
-                <ellipse cx="40" cy="37" rx="2.5" ry="3" fill="#352b28"/><ellipse cx="60" cy="37" rx="2.5" ry="3" fill="#352b28"/>
-                <path d="M44 48 Q50 53 56 48" fill="none" stroke="#9b5148" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="31" cy="45" r="4" fill="#e58e80" opacity=".55"/><circle cx="69" cy="45" r="4" fill="#e58e80" opacity=".55"/>
-              </g>
-              <g class="arm arm-left"><path d="M29 59 Q17 69 15 84" fill="none" stroke="#e9b98f" stroke-width="9" stroke-linecap="round"/><circle cx="15" cy="85" r="5" fill="#e9b98f"/></g>
-              <g class="arm arm-right"><path d="M71 59 Q84 67 85 82" fill="none" stroke="#e9b98f" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="83" r="5" fill="#e9b98f"/></g>
-            </svg>
-          </div>
-          <span class="player-name" id="playerName">Pembeli</span>
-        </div>
-        <div class="floor-hint">KLIK LANTAI UNTUK BERJALAN • WASD / TOMBOL PANAH</div>
-      </div>
-
-      <aside class="side-panel">
-        <div class="panel-card">
-          <div class="panel-title"><span>🧭</span><div><b>Kontrol karakter</b><small>Gerakkan pembeli di toko</small></div></div>
-          <div class="dpad">
-            <button data-dir="up" aria-label="Atas">▲</button>
-            <div><button data-dir="left" aria-label="Kiri">◀</button><button data-dir="down" aria-label="Bawah">▼</button><button data-dir="right" aria-label="Kanan">▶</button></div>
-          </div>
-          <p class="tiny">Gunakan WASD, tombol panah, atau klik lokasi di lantai.</p>
-        </div>
-        <div class="panel-card">
-          <div class="panel-title"><span>🧺</span><div><b>Keranjang belanja</b><small id="basketCount">0 produk dipilih</small></div></div>
-          <div class="basket" id="basket"><p>Keranjangmu masih kosong.</p></div>
-          <button class="secondary-button" id="clearBasket">Kosongkan keranjang</button>
-        </div>
-        <div class="panel-card guide">
-          <span class="guide-icon">💡</span><b>Petunjuk</b>
-          <p id="guideText">Dekati rak produk. Karakter akan menyapamu ketika sampai di dekat rak.</p>
-        </div>
-      </aside>
-    </section>
-
-    <section class="lower-grid" id="mission">
-      <article class="info-card"><span class="card-icon">📝</span><div><h3>Misi belanja</h3><p>Temukan produk di rak dan tambahkan ke keranjangmu.</p><button class="text-button" id="newMission">Buat misi baru ↗</button></div></article>
-      <article class="info-card" id="dialog"><span class="card-icon">💬</span><div><h3>Dialog pembeli & penjual</h3><p>تَفَضَّلْ، مَاذَا تُرِيدُ؟ — Silakan, apa yang kamu inginkan?</p><button class="text-button" id="talk">Dengarkan sapaan ↗</button></div></article>
-      <article class="info-card" id="practice"><span class="card-icon">🎧</span><div><h3>Latihan Bahasa Arab</h3><p>Kenali nama produk dan praktikkan pengucapannya.</p><button class="text-button" id="practiceButton">Mulai latihan ↗</button></div></article>
-    </section>
-    <footer>MarketArab · Media pembelajaran Bahasa Arab berbasis simulasi belanja</footer>
-  </main>
-  <div class="toast" id="toast" aria-live="polite"></div>
-  <script src="./app.js"></script>
+<section id="practice" class="card">
+  <h2>🎧 Latihan Bahasa Arab</h2>
+  <div id="quiz"></div>
+</section>
+</main>
+<footer>MarketArab · Media pembelajaran Bahasa Arab berbasis simulasi belanja</footer>
+<script src="script.js"></script>
 </body>
 </html>
